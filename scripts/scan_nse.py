@@ -313,7 +313,7 @@ def find_triangle(df: pd.DataFrame, tf: str = "daily") -> dict | None:
     above = close / u_now - 1
     if above > MAX_CHASE:
         return None  # already ran away; don't chase
-    lookback_bars = range(2, 6) if tf == "daily" else range(2, 4)  # broke out within ~a week / 2 weeks
+    lookback_bars = range(2, 11) if tf == "daily" else range(2, 4)  # broke out within ~2 weeks
     broke_recently = above > 0 and any(cl[-j] <= U.at(last - j + 1) for j in lookback_bars)
     if above > 0 and not broke_recently:
         return None  # broke out a while ago; stale
@@ -344,7 +344,9 @@ def find_triangle(df: pd.DataFrame, tf: str = "daily") -> dict | None:
             status, buy = "BREAKING_OUT", close
         else:
             status, buy = "NEAR_BREAKOUT", u_now * 1.005
-        sl = l_now * 0.99  # just under today's rising floor
+        # Stop a few % back under the breakout line (or the floor, if that's closer) - a breakout that
+        # falls well back into the triangle has failed.
+        sl = max(l_now * 0.99, u_now * 0.94)
         tgt = cap_target(buy, buy + height)
         if sl < buy and levels_ok(buy, sl, tgt):
             if status == "BREAKING_OUT":
@@ -373,36 +375,45 @@ def find_triangle(df: pd.DataFrame, tf: str = "daily") -> dict | None:
             "explanation": f"{s1} {s2}"}
 
 
+RECENT_BARS = 10  # the channel is drawn from the bars before the last 2 weeks, then extended to today
+
+
 def _channel_fit(df: pd.DataFrame, win: int) -> dict | None:
-    """A rising or sideways price channel over the last `win` days, or None."""
+    """
+    A rising or sideways price channel over the last `win` days, or None.
+    The lines are fitted on the bars *before* the last 2 weeks and extended forward, so a fresh
+    breakout doesn't drag the channel top up with it.
+    """
     sub = df.iloc[-win:]
     n = len(sub)
     if n < win:
         return None
+    m = n - RECENT_BARS
     x = np.arange(n)
     cl, hi, lo = sub["Close"].values, sub["High"].values, sub["Low"].values
-    slope, icpt = np.polyfit(x, cl, 1)
+    slope, icpt = np.polyfit(x[:m], cl[:m], 1)
     fit = slope * x + icpt
     if fit[0] <= 0:
         return None
-    gain = fit[-1] / fit[0] - 1
+    gain = fit[m - 1] / fit[0] - 1
     if gain < -0.03:
         return None  # falling channels: not our trade
     sideways = gain < 0.08
     if not sideways:
-        ss_tot = float(((cl - cl.mean()) ** 2).sum())
-        r2 = 1 - float(((cl - fit) ** 2).sum()) / ss_tot if ss_tot else 0
+        ss_tot = float(((cl[:m] - cl[:m].mean()) ** 2).sum())
+        r2 = 1 - float(((cl[:m] - fit[:m]) ** 2).sum()) / ss_tot if ss_tot else 0
         if r2 < 0.6:
             return None  # too ragged to call a channel
-    up_off = float(np.percentile(hi - fit, 97))
-    lo_off = float(np.percentile(lo - fit, 3))
+    up_off = float(np.percentile(hi[:m] - fit[:m], 97))
+    lo_off = float(np.percentile(lo[:m] - fit[:m], 3))
     top, bot = fit[-1] + up_off, fit[-1] + lo_off
     width = (top - bot) / fit[-1]
     if bot <= 0 or width > 0.35 or width < 0.06:
         return None
     # A real channel has been tested on both sides at least twice.
     k = 3 if win <= 65 else 5
-    ph, pl = pivots(hi, k, "high"), pivots(lo, k, "low")
+    ph = [i for i in pivots(hi, k, "high") if i < m]
+    pl = [i for i in pivots(lo, k, "low") if i < m]
     t_top = sum(1 for i in ph if abs(hi[i] - (fit[i] + up_off)) / (fit[i] + up_off) <= 0.025)
     t_bot = sum(1 for i in pl if abs(lo[i] - (fit[i] + lo_off)) / (fit[i] + lo_off) <= 0.025)
     if t_top < 2 or t_bot < 2:
@@ -424,11 +435,10 @@ def find_channel(df: pd.DataFrame) -> dict | None:
         kind = "SIDEWAYS_CHANNEL" if ch["sideways"] else "RISING_CHANNEL"
         label = f"{'Sideways' if ch['sideways'] else 'Rising'} Channel ({months} months)"
         pos = (close - bot) / (top - bot)
-        prev_top = [fit[-j] + ch["up_off"] for j in range(2, 6)]
-        fresh = any(cl[-j] <= prev_top[j - 2] for j in range(2, 6))
+        fresh = any(cl[-j] <= fit[-j] + ch["up_off"] for j in range(2, 11))  # broke out within ~2 weeks
         if close > top and close / top - 1 <= MAX_CHASE and fresh:
             status, buy = "BREAKING_OUT", close
-            sl = max(bot, top * 0.93) * 0.98
+            sl = max(bot, top * 0.94) * 0.99  # back under the old channel top = failed breakout
             tgt = cap_target(buy, buy + (top - bot))
             s2 = (f"It is now pushing above the top of that channel; "
                   f"buy around {rupees(buy)}, exit below {rupees(sl)}, and book profit near {rupees(tgt)}.")
@@ -559,8 +569,9 @@ def candles_json(df: pd.DataFrame, tf: str = "daily") -> list[dict]:
         df, n = to_weekly(df), WEEKS_OUT
     else:
         n = CANDLES_OUT
-    return [{"d": pd.Timestamp(ix).date().isoformat(), "o": round(float(r.Open), 2), "h": round(float(r.High), 2),
-             "l": round(float(r.Low), 2), "c": round(float(r.Close), 2), "v": int(r.Volume)}
+    # compact rows: [date, open, high, low, close, volume]
+    return [[pd.Timestamp(ix).date().isoformat(), round(float(r.Open), 2), round(float(r.High), 2),
+             round(float(r.Low), 2), round(float(r.Close), 2), int(r.Volume)]
             for ix, r in df.iloc[-n:].iterrows()]
 
 
@@ -600,7 +611,7 @@ def main() -> int:
     ap.add_argument("--universe", choices=["all", "nifty500"], default="all", help="all NSE stocks (default) or Nifty 500")
     ap.add_argument("--limit", type=int, help="scan only the first N stocks")
     ap.add_argument("--symbols", help="comma-separated NSE symbols to scan instead")
-    ap.add_argument("--top", type=int, default=60, help="max setups to export (default 60)")
+    ap.add_argument("--top", type=int, default=0, help="max setups to export (default: all)")
     ap.add_argument("--earnings", action="store_true", help="check profit growth for top 15 outliers")
     args = ap.parse_args()
 
@@ -706,7 +717,8 @@ def main() -> int:
         })
 
     setups.sort(key=lambda s: s["score"], reverse=True)
-    setups = setups[: args.top]
+    if args.top:
+        setups = setups[: args.top]
 
     forming = [f for f in forming if float(f[1]["Close"].iloc[-1]) < f[3]["breakout_above"]]  # still below the ceiling
     forming.sort(key=lambda f: (f[3]["timeframe"] == "weekly", f[2]["beats_nifty_3m"]), reverse=True)
