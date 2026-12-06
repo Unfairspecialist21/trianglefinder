@@ -32,3 +32,15 @@
 - Symbols are NSE trading symbols (as Kite uses them); yfinance ticker = SYMBOL + ".NS".
 - Known renames from the old app: PEARLGLOBAL → PGIL, SHUKRA → SHUKRAPHAR.
 - Yahoo data can lag or have gaps; when it's missing, leave the position unchanged and warn.
+
+## Hosting
+- Dashboard is hosted as a private Claude artifact: slug `7e45682b-8642-473f-a016-1e24840d151e`
+  (https://claude.ai/artifact/GbNA9Af8yvPGkEGWFuL7RX). Republish after each daily run with publish_files:
+  `index.html` <- triangle_finder.html, plus `data/scanner_data.json` and `data/portfolio.json`.
+- Do NOT use GitHub Pages: it would make the portfolio public.
+
+## Source sheet
+- Original tracker: Google Sheet "AlphaBreak AI - Swing Trading Paper Portfolio (₹10,000)"
+  (id 13_-ZQiOuPjy2fDgoROTGxmLExGESLqCxG9YMqNsQFwA). Read-only reference; data/portfolio.json is the source of truth.
+- Known issue: the sheet's 2026-11-22 entries for BEL (312), M&M (2940), SUNPHARMA (1810) and TRENT (6420)
+  were not real market prices on that date (Nov 23 opens: 404, 3550, 1892.30, 3260). Pending user decision.
