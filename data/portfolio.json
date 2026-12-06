@@ -287,6 +287,53 @@
       "date": "2026-12-06",
       "event": "REBASE",
       "detail": "BEL/M&M/SUNPHARMA/TRENT re-entered at real 2026-11-23 open (404/3550/1892.30/3260) and replayed on real candles: M&M stopped 2026-12-01 at 3405.10; BEL and TRENT stops moved to breakeven; TRENT reopened."
+    },
+    {
+      "date": "2026-12-06",
+      "event": "ORDERS",
+      "detail": "Pending at Mon Dec 7 open: MEESHO, PETRONET, PWL, KPIL (skip if open > +2% over plan)."
+    }
+  ],
+  "pending_orders": [
+    {
+      "symbol": "MEESHO",
+      "yf_ticker": "MEESHO.NS",
+      "buy_around": 268.7,
+      "stop_loss": 246.31,
+      "target": 309.01,
+      "setup": "52-Week High Breakout - Breaking out now",
+      "placed_date": "2026-12-04",
+      "max_gap_pct": 2.0
+    },
+    {
+      "symbol": "PETRONET",
+      "yf_ticker": "PETRONET.NS",
+      "buy_around": 345.0,
+      "stop_loss": 318.09,
+      "target": 396.75,
+      "setup": "52-Week High Breakout - Breaking out now",
+      "placed_date": "2026-12-04",
+      "max_gap_pct": 2.0
+    },
+    {
+      "symbol": "PWL",
+      "yf_ticker": "PWL.NS",
+      "buy_around": 139.08,
+      "stop_loss": 127.59,
+      "target": 159.94,
+      "setup": "Symmetrical Triangle - Breaking out now",
+      "placed_date": "2026-12-04",
+      "max_gap_pct": 2.0
+    },
+    {
+      "symbol": "KPIL",
+      "yf_ticker": "KPIL.NS",
+      "buy_around": 1313.3,
+      "stop_loss": 1254.56,
+      "target": 1487.29,
+      "setup": "Ascending Triangle - Buying at support",
+      "placed_date": "2026-12-04",
+      "max_gap_pct": 2.0
     }
   ]
 }

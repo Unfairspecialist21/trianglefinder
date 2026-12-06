@@ -52,4 +52,27 @@ for name, sym, rows, expect in cases:
 pf, ev = scenario("DLF", [("2026-12-07",800,805,790,801)])
 U.fetch_daily = lambda t,s: {"DLF.NS": bars([("2026-12-07",800,805,790,801)])}
 ev2,_ = U.process(pf, False); print("PASS" if not ev2 and pf["open_positions"][0]["last_processed_date"]=="2026-12-07" else "FAIL", "rerun same day is a no-op")
+# pending orders: fill at the next open, skip gaps > 2% or opens at/below the stop
+def pend(rows):
+    pf = copy.deepcopy(base); pf["open_positions"] = []; pf["closed_positions"] = []
+    pf["pending_orders"] = [{"symbol": "PWL", "yf_ticker": "PWL.NS", "buy_around": 139.08, "stop_loss": 127.59,
+                             "target": 159.94, "placed_date": "2026-12-04", "max_gap_pct": 2.0}]
+    U.fetch_daily = lambda t, s: {tk: bars(rows) for tk in t}
+    ev, _ = U.process(pf, False)
+    return pf, " | ".join(m for _, _, m in ev)
+for name, rows, check in [
+    ("order fills at Monday open", [("2026-12-07", 140, 142, 138, 141)],
+     lambda pf, m: pf["open_positions"] and pf["open_positions"][0]["entry_price"] == 140 and not pf["pending_orders"]),
+    ("order skipped on >2% gap up", [("2026-12-07", 143, 145, 142, 144)],
+     lambda pf, m: not pf["open_positions"] and "not chasing" in m and not pf["pending_orders"]),
+    ("order skipped when opening below stop", [("2026-12-07", 127, 128, 125, 126)],
+     lambda pf, m: not pf["open_positions"] and "below its stop" in m),
+    ("filled then stopped out same day", [("2026-12-07", 139, 140, 127, 128)],
+     lambda pf, m: not pf["open_positions"] and "STOP at 127.59" in m),
+    ("order waits if Monday not traded yet", [("2026-12-04", 139, 140, 138, 139)],
+     lambda pf, m: pf["pending_orders"] and not pf["open_positions"]),
+]:
+    pf, msgs = pend(rows)
+    passed = bool(check(pf, msgs)); ok &= passed
+    print(("PASS" if passed else "FAIL"), name, "->", msgs or "(no events)")
 print("ALL OK" if ok else "SOME FAILED"); sys.exit(0 if ok else 1)

@@ -102,18 +102,60 @@ def raise_stop(pos, new_sl, why, day, events):
     return False
 
 
+def fill_pending(pf: dict, events: list) -> None:
+    """
+    Pending orders fill at the open of the first session after they were placed, at the real opening price.
+    Skipped (and removed) if the stock opens more than max_gap_pct above the planned buy price (don't chase)
+    or at/below the stop.
+    """
+    pending = pf.get("pending_orders", [])
+    if not pending:
+        return
+    start = min(datetime.fromisoformat(o["placed_date"]).date() for o in pending)
+    data = fetch_daily([o["yf_ticker"] for o in pending], start)
+    keep = []
+    for o in pending:
+        df = data.get(o["yf_ticker"])
+        bars = df[df.index > datetime.fromisoformat(o["placed_date"])] if df is not None else None
+        if bars is None or bars.empty:
+            keep.append(o)  # that session hasn't happened yet
+            continue
+        ts, bar = bars.index[0], bars.iloc[0]
+        day, opn = ts.date().isoformat(), float(bar["Open"])
+        if opn > o["buy_around"] * (1 + o.get("max_gap_pct", 2.0) / 100):
+            events.append((day, "SKIPPED", f"{o['symbol']}: opened {opn:,.2f}, more than {o.get('max_gap_pct', 2.0):g}% "
+                                           f"above the planned {o['buy_around']:,.2f} - not chasing"))
+            continue
+        if opn <= o["stop_loss"]:
+            events.append((day, "SKIPPED", f"{o['symbol']}: opened {opn:,.2f}, at or below its stop {o['stop_loss']:,.2f}"))
+            continue
+        alloc = pf["meta"]["allocation_per_trade"]
+        pf["open_positions"].append({
+            "symbol": o["symbol"], "yf_ticker": o["yf_ticker"], "entry_price": round(opn, 2), "entry_date": day,
+            "qty": round(alloc / opn, 4), "invested": alloc, "stop_loss": o["stop_loss"], "target": o["target"],
+            "stop_type": "FIXED", "target_active": True, "setup": o.get("setup", ""),
+            "last_price": round(opn, 2), "last_price_date": o["placed_date"], "last_processed_date": o["placed_date"],
+            "notes": o.get("notes", ""),
+        })
+        events.append((day, "ENTRY", f"{o['symbol']}: bought at the open, {opn:,.2f} "
+                                     f"(stop {o['stop_loss']:,.2f}, target {o['target']:,.2f})"))
+    pf["pending_orders"] = keep
+
+
 def process(pf: dict, auto_trail: bool) -> tuple[list, list]:
-    """Replay new candles for every open position. Returns (events, trail_suggestions)."""
+    """Fill pending orders, then replay new candles for every open position. Returns (events, trail_suggestions)."""
     rules = pf["meta"]["rules"]
     be_trigger = 1 + rules["breakeven_trigger_pct"] / 100
+    entry_events: list = []
+    fill_pending(pf, entry_events)
     opens = pf["open_positions"]
     if not opens:
-        return [], []
+        return entry_events, []
 
     earliest = min(datetime.fromisoformat(p["last_processed_date"]).date() for p in opens)
     data = fetch_daily([p["yf_ticker"] for p in opens], earliest - timedelta(days=21))
 
-    events, suggestions, still_open = [], [], []
+    events, suggestions, still_open = entry_events, [], []
     for pos in opens:
         df = data.get(pos["yf_ticker"])
         if df is None or df.empty:
@@ -238,6 +280,9 @@ def summary(pf: dict) -> str:
     lines.append(f" Net profit       : {acct - deployed:>+11,.2f}  ({(acct / deployed - 1) * 100 if deployed else 0:+.2f}%)")
     if n_closed:
         lines.append(f" Closed win rate  : {wins}/{n_closed}")
+    for o in pf.get("pending_orders", []):
+        lines.append(f" Pending          : {o['symbol']} at next open (planned {o['buy_around']:,.2f}, "
+                     f"skip if > +{o.get('max_gap_pct', 2.0):g}%)")
     lines.append("=" * W)
     return "\n".join(lines)
 
