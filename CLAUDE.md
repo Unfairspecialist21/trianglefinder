@@ -9,4 +9,3 @@
 
 ## Notes
 - Daily: `./run_daily.sh`, then republish to artifact `7e45682b-8642-473f-a016-1e24840d151e` (index.html + data/*.json). Never GitHub Pages.
-- BEL, M&M, SUNPHARMA, TRENT entry prices are unverified (not real Nov 22 prices); awaiting user decision.

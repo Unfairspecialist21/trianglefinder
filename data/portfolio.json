@@ -21,38 +21,6 @@
   },
   "open_positions": [
     {
-      "symbol": "BEL",
-      "yf_ticker": "BEL.NS",
-      "entry_price": 312.0,
-      "entry_date": null,
-      "qty": 6.4103,
-      "invested": 2000.0,
-      "stop_loss": 402.0,
-      "target": 348.0,
-      "stop_type": "TRAILING",
-      "target_active": false,
-      "last_price": 420.55,
-      "last_price_date": "2026-12-04",
-      "last_processed_date": "2026-12-04",
-      "notes": "Trailing SL raised 385 -> 402 for Mon Dec 7 (under weekly swing low). Initial target 348 passed."
-    },
-    {
-      "symbol": "M&M",
-      "yf_ticker": "M&M.NS",
-      "entry_price": 2940.0,
-      "entry_date": null,
-      "qty": 0.6803,
-      "invested": 2000.0,
-      "stop_loss": 3250.0,
-      "target": 3220.0,
-      "stop_type": "TRAILING",
-      "target_active": false,
-      "last_price": 3385.0,
-      "last_price_date": "2026-12-04",
-      "last_processed_date": "2026-12-04",
-      "notes": "Trailing SL under weekly swing low. Initial target 3220 passed."
-    },
-    {
       "symbol": "TIMEX",
       "yf_ticker": "TIMEX.NS",
       "entry_price": 708.0,
@@ -83,22 +51,6 @@
       "last_price_date": "2026-12-04",
       "last_processed_date": "2026-12-04",
       "notes": "SL moved to breakeven after crossing +5%."
-    },
-    {
-      "symbol": "SUNPHARMA",
-      "yf_ticker": "SUNPHARMA.NS",
-      "entry_price": 1810.0,
-      "entry_date": null,
-      "qty": 1.105,
-      "invested": 2000.0,
-      "stop_loss": 1745.0,
-      "target": 1960.0,
-      "stop_type": "FIXED",
-      "target_active": true,
-      "last_price": 1872.4,
-      "last_price_date": "2026-12-04",
-      "last_processed_date": "2026-12-04",
-      "notes": ""
     },
     {
       "symbol": "SHADOWFAX",
@@ -195,6 +147,54 @@
       "last_price_date": "2026-12-04",
       "last_processed_date": "2026-12-04",
       "notes": ""
+    },
+    {
+      "symbol": "BEL",
+      "yf_ticker": "BEL.NS",
+      "entry_price": 404.0,
+      "entry_date": "2026-11-23",
+      "qty": 4.9505,
+      "invested": 2000.0,
+      "stop_loss": 404.0,
+      "target": 450.62,
+      "stop_type": "BREAKEVEN",
+      "target_active": true,
+      "last_price": 420.55,
+      "last_price_date": "2026-12-04",
+      "last_processed_date": "2026-12-04",
+      "notes": "Re-entered at real Nov 23 open (sheet's 312 was not a real market price); stop/target keep the sheet's original % plan."
+    },
+    {
+      "symbol": "SUNPHARMA",
+      "yf_ticker": "SUNPHARMA.NS",
+      "entry_price": 1892.3,
+      "entry_date": "2026-11-23",
+      "qty": 1.0569,
+      "invested": 2000.0,
+      "stop_loss": 1824.34,
+      "target": 2049.12,
+      "stop_type": "FIXED",
+      "target_active": true,
+      "last_price": 1872.4,
+      "last_price_date": "2026-12-04",
+      "last_processed_date": "2026-12-04",
+      "notes": "Re-entered at real Nov 23 open (sheet's 1810 was not a real market price); stop/target keep the sheet's original % plan."
+    },
+    {
+      "symbol": "TRENT",
+      "yf_ticker": "TRENT.NS",
+      "entry_price": 3260.0,
+      "entry_date": "2026-11-23",
+      "qty": 0.6135,
+      "invested": 2000.0,
+      "stop_loss": 3260.0,
+      "target": 3605.3,
+      "stop_type": "BREAKEVEN",
+      "target_active": true,
+      "last_price": 3354.3,
+      "last_price_date": "2026-12-04",
+      "last_processed_date": "2026-12-04",
+      "notes": "Re-entered at real Nov 23 open (sheet's 6420 was not a real market price); stop/target keep the sheet's original % plan."
     }
   ],
   "closed_positions": [
@@ -217,28 +217,13 @@
       "entry_price": 88.0,
       "exit_price": 102.0,
       "exit_reason": "TARGET",
-      "exit_date": "2026-12-01",
+      "exit_date": "2026-11-30",
       "qty": 22.7273,
       "invested": 2000.0,
       "cash_returned": 2318.18,
       "realized_pnl": 318.18,
       "realized_pnl_pct": 15.91,
       "notes": "Shukra Pharmaceuticals (handoff called it SHUKRA). Target 102 first crossed on 2026-11-30 (high 106.83)."
-    },
-    {
-      "symbol": "TRENT",
-      "yf_ticker": "TRENT.NS",
-      "entry_price": 6420.0,
-      "exit_price": 6150.0,
-      "exit_reason": "STOP",
-      "exit_date": null,
-      "qty": 0.3115,
-      "invested": 2000.0,
-      "cash_returned": 1915.89,
-      "realized_pnl": -84.11,
-      "realized_pnl_pct": -4.21,
-      "data_check": "UNVERIFIED: TRENT has not traded near 6150-6420 since Jul 2025 (52w range ~2184-4338). Entry/exit look wrong; confirm against the Google Sheet.",
-      "notes": "Handoff stated cash returned 1906.50; recomputed from 6420->6150 on 2000 = 1915.89."
     },
     {
       "symbol": "COFORGE",
@@ -264,7 +249,22 @@
       "invested": 2000.0,
       "cash_returned": 1913.28,
       "realized_pnl": -86.72,
-      "realized_pnl_pct": -4.34
+      "realized_pnl_pct": -4.34,
+      "entry_date": "2026-11-25"
+    },
+    {
+      "symbol": "M&M",
+      "yf_ticker": "M&M.NS",
+      "entry_price": 3550.0,
+      "exit_price": 3405.1,
+      "exit_reason": "STOP",
+      "exit_date": "2026-12-01",
+      "qty": 0.5634,
+      "invested": 2000.0,
+      "cash_returned": 1918.43,
+      "realized_pnl": -81.57,
+      "realized_pnl_pct": -4.08,
+      "notes": "Re-entered at real Nov 23 open (sheet's 2940 was not a real market price); stop/target keep the sheet's original % plan."
     }
   ],
   "log": [
@@ -282,6 +282,11 @@
       "date": "2026-12-04",
       "event": "STOP_RAISED",
       "detail": "TIMEX: stop 655.00 -> 708.00 (already above +5%: moved to breakeven)"
+    },
+    {
+      "date": "2026-12-06",
+      "event": "REBASE",
+      "detail": "BEL/M&M/SUNPHARMA/TRENT re-entered at real 2026-11-23 open (404/3550/1892.30/3260) and replayed on real candles: M&M stopped 2026-12-01 at 3405.10; BEL and TRENT stops moved to breakeven; TRENT reopened."
     }
   ]
 }
