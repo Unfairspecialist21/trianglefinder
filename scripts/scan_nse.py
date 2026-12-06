@@ -60,6 +60,8 @@ TARGET_CAP = 0.15           # profit-booking rule: target no more than +15%
 TARGET_FLOOR = 0.08         # and not less than +8% (not worth the trade otherwise)
 MIN_PRICE = 30.0
 MIN_TURNOVER_CR = 5.0       # median daily traded value, in crores
+MIN_BEAT_NIFTY_3M = 0.10    # only stocks beating the Nifty 50 by 10%+ over 3 months (our winners all did)
+MAX_RUN_10D = 0.10          # up >10% in 10 days = don't chase; watchlist it until it pulls back (M&M, BLUESTARCO)
 CANDLES_OUT = 260           # ~1 year of candles exported per setup
 
 
@@ -345,7 +347,7 @@ def strength(df: pd.DataFrame, idx: pd.Series) -> dict:
     # The ceiling to beat: the highest price of the year *before* the last 5 sessions.
     prior_52w_high = float(df["High"].iloc[-255:-5].max())
     return {
-        "ret_3m": ret(c, 63), "ret_6m": ret(c, 126),
+        "ret_3m": ret(c, 63), "ret_6m": ret(c, 126), "run_10d": ret(c, 10),
         "beats_nifty_3m": ret(c, 63) - ret(al, 63),
         "beats_nifty_6m": ret(c, 126) - ret(al, 126),
         "high_52w": float(df["High"].iloc[-250:].max()),
@@ -467,7 +469,7 @@ def main() -> int:
     if PORTFOLIO.exists():
         owned = {p["symbol"] for p in json.loads(PORTFOLIO.read_text())["open_positions"]}
 
-    setups, scanned, skipped_liquidity = [], 0, 0
+    setups, watchlist, scanned, skipped_liquidity, skipped_weak = [], [], 0, 0, 0
     for t, df in data.items():
         sym = t[:-3]
         scanned += 1
@@ -481,6 +483,27 @@ def main() -> int:
             print(f"  {sym}: {e}", file=sys.stderr)
             continue
         if not hit:
+            continue
+        if st["beats_nifty_3m"] < MIN_BEAT_NIFTY_3M:
+            skipped_weak += 1
+            continue
+        if st["run_10d"] > MAX_RUN_10D:
+            lines = [t for t in hit["trendlines"] if t["role"] == "resistance"]
+            wait = lines[0]["points"][-1]["price"] if lines else hit["buy_around"]
+            last = float(df["Close"].iloc[-1])
+            if last > wait:
+                why = (f"Up {st['run_10d'] * 100:.0f}% in the last two weeks, too fast to chase. "
+                       f"Consider it if it pulls back to around {rupees(wait)}.")
+            else:
+                why = (f"Up {st['run_10d'] * 100:.0f}% in two weeks, then slipped back under {rupees(wait)}. "
+                       f"Consider it only if it closes back above {rupees(wait)}.")
+            watchlist.append({
+                "symbol": sym, "name": meta.get(sym, (sym, ""))[0], "pattern_label": PATTERN_LABEL[hit["pattern"]],
+                "last_close": round(last, 2), "wait_for": round(wait, 2),
+                "run_10d_pct": round(st["run_10d"] * 100, 1),
+                "beats_nifty_3m_pct": round(st["beats_nifty_3m"] * 100, 1),
+                "why": why,
+            })
             continue
 
         near_high = st["pct_from_52w_high"] >= -0.03
@@ -550,11 +573,13 @@ def main() -> int:
         "universe": "Custom list" if args.symbols else "Nifty 500",
         "scanned": scanned,
         "skipped_illiquid": skipped_liquidity,
+        "skipped_lagging_nifty": skipped_weak,
         "market": market_mood(idx),
         "nifty_candles": [
             {"d": ix.date().isoformat(), "c": round(float(r.Close), 2)} for ix, r in idx.iloc[-CANDLES_OUT:].iterrows()
         ],
         "setups": setups,
+        "watchlist": sorted(watchlist, key=lambda w: -w["beats_nifty_3m_pct"]),
     }
     OUT.write_text(json.dumps(out, separators=(",", ":")))
 
@@ -565,6 +590,11 @@ def main() -> int:
         print(f" {s['symbol']:<12}{s['pattern_label']:<24}{s['status_label']:<24}{s['buy_around']:>9,.1f}"
               f"{s['stop_loss']:>9,.1f}{s['target']:>9,.1f}{s['risk_pct']:>6.1f}%{s['reward_pct']:>6.1f}%"
               f"  {s['beats_nifty_3m_pct']:+.0f}%{'  (owned)' if s['already_owned'] else ''}")
+    if out["watchlist"]:
+        print(f"\n Watchlist - strong but ran too fast; wait for a pullback ({len(out['watchlist'])}):")
+        for w in out["watchlist"]:
+            print(f"  {w['symbol']:<12} up {w['run_10d_pct']:.0f}% in 10 days, now {w['last_close']:,.1f}; wait for ~{w['wait_for']:,.1f}")
+    print(f"\n Skipped {skipped_weak} pattern(s) on stocks not beating the Nifty by {MIN_BEAT_NIFTY_3M:.0%}.")
     return 0
 
 
