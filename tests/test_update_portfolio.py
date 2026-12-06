@@ -8,9 +8,24 @@ def bars(rows):  # (date, o,h,l,c)
     return pd.DataFrame([dict(Open=o,High=h,Low=l,Close=c,Volume=1) for _,o,h,l,c in rows],
                         index=pd.to_datetime([d for d,*_ in rows]))
 hist = [("2026-11-27",1,1,1,1),("2026-12-04",1,1,1,1)]
+# Fixed test positions (independent of the live portfolio file).
+FIX = {  # symbol: (entry, stop, target, last close, stop_type)
+    "EICHERMOT": (8175, 7760, 8990, 8100, "FIXED"),
+    "TIMEX": (708, 655, 815, 700, "FIXED"),
+    "BEL": (312, 402, 348, 420.55, "TRAILING"),
+    "SUNPHARMA": (1810, 1745, 1960, 1872.4, "FIXED"),
+    "DLF": (795, 752, 880, 799, "FIXED"),
+}
+def make_pos(sym):
+    e, sl, t, c, st = FIX[sym]
+    return {"symbol": sym, "yf_ticker": sym + ".NS", "entry_price": e, "qty": round(2000 / e, 4),
+            "invested": 2000.0, "stop_loss": sl, "target": t, "stop_type": st,
+            "target_active": st != "TRAILING", "last_price": c, "last_price_date": "2026-12-04",
+            "last_processed_date": "2026-12-04"}
 def scenario(sym, rows, auto=False):
     pf = copy.deepcopy(base)
-    pf["open_positions"] = [p for p in pf["open_positions"] if p["symbol"]==sym]
+    pf["closed_positions"] = []
+    pf["open_positions"] = [make_pos(sym)]
     pos = pf["open_positions"][0]
     h = [(d, pos["last_price"],pos["last_price"],pos["last_price"],pos["last_price"]) for d,*_ in hist]
     U.fetch_daily = lambda t, s: {pos["yf_ticker"]: bars(h + rows)}
