@@ -79,7 +79,7 @@ select.sel{height:32px;border:1px solid var(--line);border-radius:8px;background
 .it .r3{font-size:12px;color:var(--ink3);margin-top:1px}
 .st{font-weight:600;font-size:12.5px;white-space:nowrap}
 .st.BREAKING_OUT{color:var(--up)}.st.NEAR_BREAKOUT{color:var(--ceil)}.st.AT_SUPPORT{color:var(--buy)}.st.FORMING{color:var(--ink3)}
-.badge{display:inline-block;font-size:10.5px;font-weight:700;padding:0 6px;border-radius:4px;margin-left:6px;vertical-align:2px;letter-spacing:.02em}
+.badge{display:inline-block;font-size:10.5px;font-weight:700;padding:0 6px;border-radius:4px;margin-left:6px;vertical-align:2px}
 .badge.top{background:var(--ink);color:var(--bg)}
 .badge.own{background:var(--ceil-soft);color:var(--ceil)}
 .badge.wk{background:var(--panel2);color:var(--ink2)}
@@ -106,6 +106,15 @@ select.sel{height:32px;border:1px solid var(--line);border-radius:8px;background
 .fig{position:relative;height:clamp(380px,60vh,760px);border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--bg)}
 .fig canvas{position:absolute;inset:0;width:100%;height:100%;cursor:grab;touch-action:pan-y}
 .fig canvas.drag{cursor:grabbing}
+.fig canvas.pen{cursor:crosshair}
+.fig canvas.grip{cursor:move}
+.tools{position:absolute;left:6px;top:8px;display:flex;flex-direction:column;gap:2px;padding:3px;border-radius:10px;
+  background:var(--panel);border:1px solid var(--line);z-index:1}
+.tools button{width:30px;height:30px;border:0;border-radius:7px;background:none;color:var(--ink2);cursor:pointer;display:grid;place-items:center}
+.tools button:hover:not(:disabled){background:var(--panel2);color:var(--ink)}
+.tools button.on{background:var(--ink);color:var(--bg)}
+.tools button:disabled{opacity:.35;cursor:default}
+.tools hr{width:20px;border:0;border-top:1px solid var(--line);margin:3px auto}
 .legend{display:flex;gap:16px;flex-wrap:wrap;font-size:12.5px;color:var(--ink2);margin-top:8px}
 .legend span{display:inline-flex;align-items:center;gap:6px}
 .legend i{display:inline-block;width:16px;height:0;border-top:2px solid}
@@ -117,7 +126,7 @@ select.sel{height:32px;border:1px solid var(--line);border-radius:8px;background
 @media (max-width:1100px){.below{grid-template-columns:1fr}}
 .levels{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
 .lv{border-radius:12px;padding:12px 14px}
-.lv small{display:block;font-size:12px;font-weight:700;letter-spacing:.02em}
+.lv small{display:block;font-size:13px;font-weight:700}
 .lv b{display:block;font-size:26px;font-weight:800;letter-spacing:-.02em;line-height:1.15;white-space:nowrap}
 .lv span{font-size:12.5px;opacity:.9}
 .lv.buy{background:var(--buy-soft);color:var(--buy)}.lv.sl{background:var(--down-soft);color:var(--down)}
@@ -356,11 +365,11 @@ function apply() {
     return;
   }
   list.innerHTML = rows.map(it => {
-    const right = it.status === "FORMING" ? `${it.to_breakout_pct}% to breakout` : `risk ${it.risk_pct}% · gain ${it.reward_pct}%`;
+    const right = it.status === "FORMING" ? `${it.to_breakout_pct}% to breakout` : `risk ${it.risk_pct}%, gain ${it.reward_pct}%`;
     return `<button class="it${S.sel && S.sel.key === it.key ? " sel" : ""}" data-k="${esc(it.key)}" role="option">
-      <div class="r1"><span><span class="sym">${esc(it.symbol)}</span>${it.top_pick ? `<span class="badge top">TOP PICK</span>` : ""}${
-        it.already_owned ? `<span class="badge own">OWNED</span>` : ""}</span><span class="px">${fmt(it.last_close)}</span></div>
-      <div class="r2"><span>${esc(PATTERN[it.pattern] || it.pattern)}${it.timeframe === "weekly" ? `<span class="badge wk">WEEKLY</span>` : ""}</span><span class="st ${it.status}">${STATUS[it.status]}</span></div>
+      <div class="r1"><span><span class="sym">${esc(it.symbol)}</span>${it.top_pick ? `<span class="badge top">Top pick</span>` : ""}${
+        it.already_owned ? `<span class="badge own">Owned</span>` : ""}</span><span class="px">${fmt(it.last_close)}</span></div>
+      <div class="r2"><span>${esc(PATTERN[it.pattern] || it.pattern)}${it.timeframe === "weekly" ? `<span class="badge wk">Weekly</span>` : ""}</span><span class="st ${it.status}">${STATUS[it.status]}</span></div>
       <div class="r3"><span>${esc(it.sector || "")}</span><span>${right}</span></div></button>`;
   }).join("");
   list.querySelectorAll(".it").forEach(el => el.onclick = () => select(S.items.find(x => x.key === el.dataset.k), false));
@@ -380,12 +389,12 @@ function select(it, scroll = true) {
   });
   const forming = it.status === "FORMING", weekly = it.timeframe === "weekly", sell = it.status === "AT_SUPPORT";
   const levels = forming ? `
-      <div class="lv nt"><small>PRICE NOW</small><b>${fmt(it.last_close)}</b><span>${weekly ? "weekly chart" : "daily chart"}</span></div>
-      <div class="lv tg"><small>BREAKS OUT ABOVE</small><b>${fmt(it.breakout_above)}</b><span>${it.to_breakout_pct}% above today</span></div>
-      <div class="lv buy"><small>FLOOR (SUPPORT)</small><b>${fmt(it.support_at)}</b><span>a buy zone if it dips here</span></div>` : `
-      <div class="lv buy"><small>BUY AROUND</small><b>${fmt(it.buy_around)}</b><span>₹2,000 buys ${shares(it.qty_for_2000)} shares</span></div>
-      <div class="lv sl"><small>STOP LOSS</small><b>${fmt(it.stop_loss)}</b><span>${it.risk_pct}% below buy</span></div>
-      <div class="lv tg"><small>${sell ? "SELL NEAR" : "TARGET"}</small><b>${fmt(it.target)}</b><span>${it.reward_pct}% above buy</span></div>`;
+      <div class="lv nt"><small>Price now</small><b>${fmt(it.last_close)}</b><span>${weekly ? "weekly chart" : "daily chart"}</span></div>
+      <div class="lv tg"><small>Breaks out above</small><b>${fmt(it.breakout_above)}</b><span>${it.to_breakout_pct}% above today</span></div>
+      <div class="lv buy"><small>Floor (support)</small><b>${fmt(it.support_at)}</b><span>a buy zone if it dips here</span></div>` : `
+      <div class="lv buy"><small>Buy around</small><b>${fmt(it.buy_around)}</b><span>₹2,000 buys ${shares(it.qty_for_2000)} shares</span></div>
+      <div class="lv sl"><small>Stop loss</small><b>${fmt(it.stop_loss)}</b><span>${it.risk_pct}% below buy</span></div>
+      <div class="lv tg"><small>${sell ? "Sell near" : "Target"}</small><b>${fmt(it.target)}</b><span>${it.reward_pct}% above buy</span></div>`;
   const rr = forming ? "" : `<div class="rr"><div class="bar"><div style="flex:${it.risk_pct}"></div><div style="flex:${it.reward_pct}"></div></div>
       <div class="lab"><span>Could lose ₹${Math.round(20 * it.risk_pct)} of ₹2,000</span><span>${(it.reward_pct / it.risk_pct).toFixed(1)}× more to gain than to lose</span><span>Could make ₹${Math.round(20 * it.reward_pct)}</span></div></div>`;
   const facts = [
@@ -405,16 +414,25 @@ function select(it, scroll = true) {
       <span class="nm">${esc(it.name || "")}</span></div>
     <div class="chartbar">
       <div class="readout" id="readout"></div>
-      <span class="hint">Drag to move · scroll to zoom · double-click to reset</span>
+      <span class="hint" id="hint"></span>
       <div class="seg" id="ranges">${ranges.map(([l, n]) => `<button data-n="${n}">${l}</button>`).join("")}</div>
       <button class="ibtn" id="zout" aria-label="Zoom out" title="Zoom out">−</button>
       <button class="ibtn" id="zin" aria-label="Zoom in" title="Zoom in">+</button>
       <button class="ibtn" id="zreset" aria-label="Reset view" title="Reset view">↺</button>
     </div>
-    <div class="fig"><canvas id="cv" role="img" aria-label="Price chart for ${esc(it.symbol)}"></canvas></div>
+    <div class="fig">
+      <div class="tools" id="tools" role="toolbar" aria-label="Drawing tools">
+        <button data-tool="move" title="Move and select (V)" aria-label="Move and select"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 2l10 5-4.2 1.3L7 13z" fill="currentColor"/></svg></button>
+        <button data-tool="line" title="Draw a trend line (T)" aria-label="Draw a trend line"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 13.5l11-11" stroke="currentColor" stroke-width="1.6"/><circle cx="3" cy="13" r="2" fill="currentColor"/><circle cx="13" cy="3" r="2" fill="currentColor"/></svg></button>
+        <button data-tool="hline" title="Draw a price level (H)" aria-label="Draw a price level"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M1.5 8h13" stroke="currentColor" stroke-width="1.6"/><circle cx="8" cy="8" r="2" fill="currentColor"/></svg></button>
+        <hr>
+        <button id="tdel" title="Delete the selected line (Delete)" aria-label="Delete the selected line"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 4.5h10M6.5 4.5V3h3v1.5M4.5 4.5l.7 9h5.6l.7-9" stroke="currentColor" stroke-width="1.4" fill="none"/></svg></button>
+        <button id="tclear" title="Delete all my lines on this chart" aria-label="Delete all my lines on this chart"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 3.5l9 9M12.5 3.5l-9 9" stroke="currentColor" stroke-width="1.6"/></svg></button>
+      </div>
+      <canvas id="cv" role="img" aria-label="Price chart for ${esc(it.symbol)}"></canvas></div>
     <div class="legend">
       <span><i class="cu"></i>${weekly ? "Week" : "Day"} closed higher</span><span><i class="cd"></i>Closed lower</span>
-      <span><i style="border-color:var(--ceil)"></i>Ceiling / top line</span><span><i style="border-color:var(--buy)"></i>Floor / support line</span>
+      <span><i style="border-color:var(--ceil)"></i>Ceiling / top line</span><span><i style="border-color:var(--buy)"></i>Floor / support line</span><span><i style="border-color:var(--ink)"></i>Your lines</span>
       ${forming ? `<span><i class="d" style="border-color:var(--up)"></i>Breakout level</span><span><i class="d" style="border-color:var(--buy)"></i>Floor level</span>` :
         `<span><i class="d" style="border-color:var(--buy)"></i>Buy</span><span><i class="d" style="border-color:var(--down)"></i>Stop</span><span><i class="d" style="border-color:var(--up)"></i>${sell ? "Sell" : "Target"}</span>`}
     </div>
@@ -430,6 +448,21 @@ function select(it, scroll = true) {
   const mark = n => seg.querySelectorAll("button").forEach(b => b.classList.toggle("on", +b.dataset.n === n));
   const setRange = n => { chart.range(n); mark(n); };
   chart.mount($("#cv"), $("#readout"), it, () => setRange(def), () => mark(-1));
+  const tools = $("#tools");
+  tools.querySelectorAll("[data-tool]").forEach(b => b.onclick = () => chart.setTool(b.dataset.tool));
+  $("#tdel").onclick = () => chart.remove();
+  $("#tclear").onclick = () => { if (confirm(`Delete all ${chart.draws.length} of your lines on this chart?`)) chart.clear(); };
+  chart.onState = () => {
+    tools.querySelectorAll("[data-tool]").forEach(b => { const on = b.dataset.tool === chart.tool; b.classList.toggle("on", on); b.setAttribute("aria-pressed", on); });
+    $("#tdel").disabled = chart.selected == null;
+    $("#tclear").disabled = !chart.draws.length;
+    $("#hint").textContent = {
+      move: chart.selected != null ? "Drag the line or its ends to adjust it; press Delete to remove it" : "Drag to move, scroll to zoom, double-click to reset",
+      line: chart.pending ? "Click the second point" : "Click where the line starts; points snap to nearby highs and lows",
+      hline: "Click a price to mark it"
+    }[chart.tool];
+  };
+  chart.onState();
   mark(def);
   seg.querySelectorAll("button").forEach(b => b.onclick = () => setRange(+b.dataset.n));
   $("#zin").onclick = () => { chart.zoom(0.7); mark(-1); };
@@ -439,41 +472,116 @@ function select(it, scroll = true) {
 }
 
 /* ================================================================ chart */
-const L = 8, R = 100, T = 16, B = 26;
+const L = 48, R = 100, T = 16, B = 26;
 const chart = {
   mount(cv, readout, it, reset, moved) {
     this.cv = cv; this.ro = readout; this.it = it;
     this.c = (it.candles || []).map(r => Array.isArray(r) ? { d: r[0], o: r[1], h: r[2], l: r[3], c: r[4], v: r[5] || 0 } : r);
     this.idx = new Map(this.c.map((k, i) => [k.d, i]));
+    this.key = "draw." + it.symbol + "|" + it.timeframe;
+    this.draws = store.get(this.key, []);
+    this.tool = "move"; this.selected = null; this.pending = null;
     this.hover = null;
+    this.cv.classList.remove("pen");
     this.range(it.timeframe === "weekly" ? 156 : 130);
     if (this.obs) this.obs.disconnect();
     this.obs = new ResizeObserver(() => this.draw());
     this.obs.observe(cv);
     let drag = null;
-    cv.onpointerdown = e => { if (e.button) return; drag = { x: e.clientX, a: this.a, b: this.b }; cv.setPointerCapture(e.pointerId); };
+    const local = e => { const r = cv.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
+    cv.onpointerdown = e => {
+      if (e.button) return;
+      const m = local(e);
+      cv.setPointerCapture(e.pointerId);
+      if (this.tool === "line") {
+        const pt = this.snap(m);
+        if (!this.pending) this.pending = pt;
+        else { this.add({ type: "line", a: this.pending, b: pt }); }
+      } else if (this.tool === "hline") {
+        if (m.y > T + this.ph) return;  // the volume strip has no prices
+        this.add({ type: "hline", p: this.snap(m).p });
+      } else {
+        const h = this.hit(m);
+        this.selected = h ? h.k : null;
+        drag = h ? { edit: h, m, orig: JSON.parse(JSON.stringify(this.draws[h.k])) }
+                 : { x: e.clientX, a: this.a, b: this.b };
+      }
+      this.onState(); this.draw();
+    };
     cv.onpointermove = e => {
-      const r = cv.getBoundingClientRect();
-      if (drag) {
+      const m = local(e);
+      if (drag && drag.edit) {
+        const d = this.draws[drag.edit.k], o = drag.orig;
+        if (drag.edit.end) d[drag.edit.end] = this.snap(m);
+        else if (d.type === "hline") d.p = o.p + this.P(m.y) - this.P(drag.m.y);
+        else {
+          const di = (m.x - drag.m.x) / this.bw, dp = this.P(m.y) - this.P(drag.m.y);
+          for (const end of ["a", "b"]) d[end] = this.pt(this.ix(o[end]) + di, o[end].p + dp);
+        }
+      } else if (drag) {
         const dx = e.clientX - drag.x;
         if (Math.abs(dx) > 2) { cv.classList.add("drag"); moved(); }
-        const di = dx / this.bw;
-        this.setView(drag.a - di, drag.b - di);
+        this.setView(drag.a - dx / this.bw, drag.b - dx / this.bw);
+      } else if (this.tool === "move") {
+        cv.classList.toggle("grip", !!this.hit(m));
       }
-      this.hover = { x: e.clientX - r.left, y: e.clientY - r.top };
+      this.hover = m;
       this.draw();
     };
-    cv.onpointerup = cv.onpointercancel = () => { drag = null; cv.classList.remove("drag"); };
+    cv.onpointerup = cv.onpointercancel = () => {
+      if (drag && drag.edit) this.save();
+      drag = null; cv.classList.remove("drag");
+    };
     cv.onpointerleave = () => { if (!drag) { this.hover = null; this.draw(); } };
     cv.onwheel = e => {
       e.preventDefault();
-      const r = cv.getBoundingClientRect();
+      const m = local(e);
       if (Math.abs(e.deltaX) > Math.abs(e.deltaY)) { const di = e.deltaX / this.bw; this.setView(this.a + di, this.b + di); }
-      else this.zoom(e.deltaY > 0 ? 1.12 : 1 / 1.12, e.clientX - r.left);
+      else this.zoom(e.deltaY > 0 ? 1.12 : 1 / 1.12, m.x);
       moved(); this.draw();
     };
-    cv.ondblclick = reset;
+    cv.ondblclick = () => { if (this.tool === "move") reset(); };
   },
+  /* ---- your own lines: stored as (candle date + bar offset, price) so they stay put as the chart moves */
+  pt(i, p) {
+    const n = this.c.length, base = Math.max(0, Math.min(n - 1, Math.round(i)));
+    return { d: this.c[base].d, x: +(i - base).toFixed(3), p: +p.toFixed(2) };
+  },
+  ix(q) { const i = this.idx.get(q.d); return i == null ? null : i + (q.x || 0); },
+  snap(m) {
+    const i = this.toI(m.x), p = this.P(m.y), n = this.c.length;
+    if (i > n - 0.5 || i < -0.5) return this.pt(i, p);
+    const k = this.c[Math.max(0, Math.min(n - 1, Math.round(i)))];
+    let best = null;
+    for (const v of [k.h, k.l, k.o, k.c]) { const dy = Math.abs(this.Y(v) - m.y); if (dy <= 10 && (!best || dy < best.dy)) best = { v, dy }; }
+    return this.pt(Math.round(i), best ? best.v : p);
+  },
+  hit(m) {
+    for (let k = this.draws.length - 1; k >= 0; k--) {
+      const d = this.draws[k];
+      if (d.type === "hline") { const y = this.Y(d.p); if (y >= T && y <= T + this.ph && Math.abs(y - m.y) <= 6) return { k }; continue; }
+      const ia = this.ix(d.a), ib = this.ix(d.b);
+      if (ia == null || ib == null) continue;
+      const ax = this.X(ia), ay = this.Y(d.a.p), bx = this.X(ib), by = this.Y(d.b.p);
+      if (Math.hypot(m.x - ax, m.y - ay) <= 8) return { k, end: "a" };
+      if (Math.hypot(m.x - bx, m.y - by) <= 8) return { k, end: "b" };
+      const len2 = (bx - ax) ** 2 + (by - ay) ** 2 || 1;
+      const t = Math.max(0, Math.min(1, ((m.x - ax) * (bx - ax) + (m.y - ay) * (by - ay)) / len2));
+      if (Math.hypot(m.x - (ax + t * (bx - ax)), m.y - (ay + t * (by - ay))) <= 6) return { k };
+    }
+    return null;
+  },
+  add(d) { this.draws.push(d); this.selected = this.draws.length - 1; this.pending = null; this.tool = "move"; this.save(); this.onState(); },
+  remove() { if (this.selected == null) return; this.draws.splice(this.selected, 1); this.selected = null; this.save(); this.onState(); this.draw(); },
+  clear() { this.draws = []; this.selected = null; this.save(); this.onState(); this.draw(); },
+  save() { store.set(this.key, this.draws); },
+  setTool(t) {
+    this.tool = t; this.pending = null;
+    if (t !== "move") this.selected = null;
+    this.cv.classList.toggle("pen", t !== "move");
+    this.onState(); this.draw();
+  },
+  onState() {},
   fut(w) { return Math.max(6, Math.round(w * 0.12)); },
   setView(a, b) {
     const n = this.c.length, w = b - a, fut = this.fut(w);
@@ -518,6 +626,7 @@ const chart = {
     const pr = hi - lo || hi * 0.1; lo -= pr * 0.06; hi += pr * 0.06;
     const Y = p => T + (hi - p) / (hi - lo) * ph;
     const P = y => hi - (y - T) / ph * (hi - lo);
+    Object.assign(this, { X, Y, P, ph, toI: x => a + (x - L) / this.bw - 0.5 });
     const font = (w = 400) => ctx.font = `${w} 12px Figtree, system-ui, sans-serif`;
     font(); ctx.textBaseline = "middle";
 
@@ -527,7 +636,7 @@ const chart = {
     for (let p = Math.ceil(lo / step) * step; p <= hi; p += step) {
       const y = Math.round(Y(p)) + 0.5;
       ctx.beginPath(); ctx.moveTo(L, y); ctx.lineTo(W - R, y); ctx.stroke();
-      if (lv.every(l => l[1] == null || Math.abs(Y(l[1]) - y) > 13)) { ctx.fillStyle = C.ink3; ctx.fillText(axisNum(p), W - R + 8, y); }
+      if ([...lv.map(l => l[1]), ...this.draws.filter(d => d.type === "hline").map(d => d.p)].every(v => v == null || Math.abs(Y(v) - y) > 13)) { ctx.fillStyle = C.ink3; ctx.fillText(axisNum(p), W - R + 8, y); }
     }
     // time axis
     ctx.textBaseline = "alphabetic";
@@ -593,15 +702,44 @@ const chart = {
       ctx.fillStyle = C.bg; ctx.globalAlpha = .88; rr(ctx, lx - 4, ly - 9, tw + 8, 18, 4); ctx.fill(); ctx.globalAlpha = 1;
       ctx.fillStyle = col; ctx.fillText(t.label, lx, ly);
     }
+    // your lines: plain ink, so they never read as one of the scanner's lines
+    const mine = [...this.draws.map((d, k) => ({ ...d, k }))];
+    if (this.pending && this.hover) mine.push({ type: "line", a: this.pending, b: this.snap(this.hover), k: -1 });
+    for (const d of mine) {
+      const sel = d.k === this.selected;
+      ctx.strokeStyle = C.ink; ctx.fillStyle = C.ink; ctx.lineWidth = sel ? 2.5 : 1.75;
+      if (d.type === "hline") {
+        const y = Math.round(Y(d.p)) + 0.5;
+        if (y < T || y > T + ph) continue;
+        ctx.beginPath(); ctx.moveTo(L, y); ctx.lineTo(W - R, y); ctx.stroke();
+        continue;
+      }
+      const ia = this.ix(d.a), ib = this.ix(d.b);
+      if (ia == null || ib == null) continue;
+      ctx.beginPath(); ctx.moveTo(X(ia), Y(d.a.p)); ctx.lineTo(X(ib), Y(d.b.p)); ctx.stroke();
+      if (ib !== ia) {  // faint extension to the right: where the line is heading
+        const [l, r] = ia < ib ? [d.a, d.b] : [d.b, d.a], il = Math.min(ia, ib), ir = Math.max(ia, ib);
+        const sl = (r.p - l.p) / (ir - il), iEnd = b + 2;
+        ctx.globalAlpha = .35; ctx.setLineDash([4, 4]); ctx.lineWidth = 1.5;
+        ctx.beginPath(); ctx.moveTo(X(ir), Y(r.p)); ctx.lineTo(X(iEnd), Y(r.p + sl * (iEnd - ir))); ctx.stroke();
+        ctx.setLineDash([]); ctx.globalAlpha = 1;
+      }
+      for (const [i, q] of [[ia, d.a], [ib, d.b]]) {
+        ctx.beginPath(); ctx.arc(X(i), Y(q.p), sel || d.k === -1 ? 4.5 : 2.5, 0, 7);
+        ctx.fillStyle = sel ? C.bg : C.ink; ctx.fill(); if (sel) { ctx.lineWidth = 2; ctx.stroke(); }
+      }
+    }
     ctx.restore();
 
     // level tags on the price axis, nudged apart so they never overlap
-    const tags = lv.filter(l => l[1] != null).map(([lab, p, col]) => ({ lab, p, col, y: Math.min(T + ph - 10, Math.max(T + 2, Y(p))) })).sort((u, v) => u.y - v.y);
+    const tags = lv.filter(l => l[1] != null).map(([lab, p, col]) => ({ lab, p, col, y: Math.min(T + ph - 10, Math.max(T + 2, Y(p))) }));
+    for (const d of this.draws) if (d.type === "hline" && Y(d.p) > T && Y(d.p) < T + ph) tags.push({ lab: "", p: d.p, col: C.ink, ink: true, y: Y(d.p) });
+    tags.sort((u, v) => u.y - v.y);
     for (let i = 1; i < tags.length; i++) if (tags[i].y - tags[i - 1].y < 22) tags[i].y = tags[i - 1].y + 22;
     font(700);
     for (const t of tags) {
       ctx.fillStyle = t.col; rr(ctx, W - R + 3, t.y - 10, R - 6, 20, 5); ctx.fill();
-      ctx.fillStyle = "#fff"; ctx.fillText(`${t.lab} ${axisNum(t.p)}`, W - R + 9, t.y + 0.5);
+      ctx.fillStyle = t.ink ? C.bg : "#fff"; ctx.fillText(`${t.lab} ${axisNum(t.p)}`.trim(), W - R + 9, t.y + 0.5);
     }
     font();
 
@@ -632,6 +770,12 @@ function rr(ctx, x, y, w, h, r) { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arc
 
 document.addEventListener("keydown", e => {
   if (S.view !== "scanner" || ["INPUT", "SELECT"].includes(document.activeElement?.tagName)) return;
+  if (chart.cv && chart.cv.isConnected) {
+    const t = { v: "move", t: "line", h: "hline" }[e.key.toLowerCase()];
+    if (t && !e.metaKey && !e.ctrlKey) { chart.setTool(t); return; }
+    if (e.key === "Escape") { chart.setTool("move"); chart.selected = null; chart.onState(); chart.draw(); return; }
+    if ((e.key === "Delete" || e.key === "Backspace") && chart.selected != null) { e.preventDefault(); chart.remove(); return; }
+  }
   if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
   const rows = filtered(); if (!rows.length) return;
   const i = rows.findIndex(r => S.sel && r.key === S.sel.key);
@@ -724,7 +868,7 @@ async function boot() {
     n.textContent = `Showing the saved snapshot${SNAP.saved_at ? " from " + SNAP.saved_at : ""}, a shortened list. Open the hosted page for the full scan.`;
   }
   if (scan) {
-    $("#asof").textContent = `${scan.as_of} close · ${Number(scan.scanned).toLocaleString("en-IN")} stocks checked`;
+    $("#asof").textContent = `Prices to ${new Date(scan.as_of + "T00:00:00").toLocaleDateString("en-IN", { day: "numeric", month: "short" })} close, ${Number(scan.scanned).toLocaleString("en-IN")} stocks checked`;
     const picks = scan.top_picks || [];
     $("#mood").innerHTML = `${esc(scan.market?.text || "")} <b>Top picks:</b> ${picks.length ? picks.map(esc).join(", ") : "none today"}`;
     S.items = [

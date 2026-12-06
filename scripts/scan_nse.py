@@ -53,9 +53,9 @@ INDEX = "^NSEI"
 # Triangle search per timeframe (in bars of that timeframe).
 TF = {
     # daily: ~6-month triangles; a swing point is the extreme of +-5 days; last touch within ~2 months
-    "daily": dict(pivot_k=5, lookback=130, min_span=25, recent_anchor=45, min_gap=10),
+    "daily": dict(pivot_k=5, lookback=130, min_span=25, recent_anchor=45, min_gap=10, fresh=10),
     # weekly: up to ~3-year triangles (like a multi-year coil on a weekly chart); last touch within ~7 months
-    "weekly": dict(pivot_k=3, lookback=156, min_span=26, recent_anchor=30, min_gap=6),
+    "weekly": dict(pivot_k=3, lookback=156, min_span=26, recent_anchor=30, min_gap=6, fresh=3),
 }
 TRI_MIN_TOUCHES = 5         # at least 5 swing points must sit on the two lines combined
 LINE_TOL = 0.015            # closes may poke 1.5% through a line before it's "broken"
@@ -63,6 +63,7 @@ TOUCH_TOL = 0.015           # a pivot within 1.5% of a line counts as a touch
 FLAT_TOL = 0.035            # ceiling that moves <3.5% over the pattern counts as flat
 NEAR_BREAKOUT = 0.05        # within 5% under the ceiling = "close to breaking out"
 MAX_CHASE = 0.04            # more than 4% above the breakout line = too late to chase
+TRI_MAX_CHASE = 0.08        # triangles: a clean break can run a little further before it is too late
 MAX_RISK = 0.10             # skip setups whose stop is more than 10% away
 MIN_RR = 1.5                # need at least 1.5x reward for the risk
 TARGET_CAP = 0.15           # profit-booking rule: target no more than +15%
@@ -203,13 +204,31 @@ class Line:
         return self.p1 + self.slope * (i - self.i1)
 
 
-def best_line(piv: list[int], price: np.ndarray, close: np.ndarray, n: int, side: str,
-              recent_anchor: int = 45, min_gap: int = 10) -> tuple[Line, int] | None:
+def touch_count(price: np.ndarray, ln: "Line", start: int, stop: int, sep: int) -> int:
     """
-    Pick the line through two pivots that the most other pivots touch, without
-    closes cutting through it between its first anchor and (n - 3).
+    Separate visits to a line: bars whose high (ceiling) or low (floor) comes within TOUCH_TOL of it,
+    counted once per visit (bars closer together than `sep` are the same visit). Counting real bars,
+    not only the sharpest swing points, matches what you see when you look at the chart.
+    """
+    idx = np.arange(start, stop)
+    near = idx[np.abs(price[idx] - ln.at(idx)) <= ln.at(idx) * TOUCH_TOL]
+    count, last = 0, -10 ** 9
+    for i in near:
+        if i - last >= sep:
+            count += 1
+        last = i
+    return count
+
+
+def best_line(piv: list[int], price: np.ndarray, close: np.ndarray, n: int, side: str,
+              recent_anchor: int = 45, min_gap: int = 10, free_end: int = 3, sep: int = 3,
+              ok=None) -> tuple[Line, int] | None:
+    """
+    Pick the line through two pivots that the price visits most often.
     side='upper' -> a flat or falling ceiling that closes stay below;
     side='lower' -> a rising floor that closes stay above.
+    Closes may cross the line in the last `free_end` bars (that is the breakout), and a couple of
+    one-off closes through it earlier are forgiven: real triangles often have a false breakout.
     """
     best, best_key = None, None
     for a_pos in range(len(piv)):
@@ -220,17 +239,21 @@ def best_line(piv: list[int], price: np.ndarray, close: np.ndarray, n: int, side
             ln = Line(a, price[a], b, price[b])
             if side == "lower" and ln.slope <= 0:
                 continue
-            if side == "upper" and (ln.at(b) - ln.p1) / ln.p1 > FLAT_TOL:
+            if ok is not None and not ok(ln):
                 continue
-            seg = np.arange(a, max(a + 1, n - 3))
+            if side == "upper" and (ln.at(n - 1) - ln.p1) / ln.p1 > FLAT_TOL:
+                continue  # a ceiling that is still rising by today is a channel, not a triangle
+            seg = np.arange(a, max(a + 1, n - free_end))
             vals = ln.at(seg)
             if np.any(vals <= 0):
                 continue
-            if side == "upper" and np.any(close[seg] > vals * (1 + LINE_TOL)):
+            if side == "upper":
+                bad = close[seg] > vals * (1 + LINE_TOL)
+            else:
+                bad = close[seg] < vals * (1 - LINE_TOL)
+            if bad.sum() > max(2, len(seg) // 40):
                 continue
-            if side == "lower" and np.any(close[seg] < vals * (1 - LINE_TOL)):
-                continue
-            touches = sum(1 for p in piv if p >= a and abs(price[p] - ln.at(p)) / ln.at(p) <= TOUCH_TOL)
+            touches = touch_count(price, ln, a, n - free_end, sep)
             key = (touches, b - a)
             if best_key is None or key > best_key:
                 best, best_key = (ln, touches), key
@@ -278,9 +301,15 @@ def find_triangle(df: pd.DataFrame, tf: str = "daily") -> dict | None:
     hi, lo, cl = sub["High"].values, sub["Low"].values, sub["Close"].values
     n = len(sub)
     ph, pl = pivots(hi, P["pivot_k"], "high"), pivots(lo, P["pivot_k"], "low")
-    up = best_line(ph, hi, cl, n, "upper", P["recent_anchor"], P["min_gap"])
-    dn = best_line(pl, lo, cl, n, "lower", P["recent_anchor"], P["min_gap"])
-    if not up or not dn:
+    fresh = P["fresh"]
+    up = best_line(ph, hi, cl, n, "upper", P["recent_anchor"], P["min_gap"], fresh, P["pivot_k"])
+    if not up:
+        return None
+    # the floor must still be under the ceiling today (the two lines meet in the future)
+    dn = best_line(pl, lo, cl, n, "lower", P["recent_anchor"], P["min_gap"], 3, P["pivot_k"],
+                   ok=lambda ln: ln.at(n - 1) * 1.02 < up[0].at(n - 1) and ln.slope > up[0].slope
+                   and ln.i1 >= up[0].i1 - 2 * P["min_gap"])  # and starts with the pattern, not long before
+    if not dn:
         return None
     (U, u_t), (L, l_t) = up, dn
     start = min(U.i1, L.i1)
@@ -311,9 +340,9 @@ def find_triangle(df: pd.DataFrame, tf: str = "daily") -> dict | None:
     if close < l_now * (1 - LINE_TOL):
         return None  # broke down through the floor
     above = close / u_now - 1
-    if above > MAX_CHASE:
+    if above > TRI_MAX_CHASE:
         return None  # already ran away; don't chase
-    lookback_bars = range(2, 11) if tf == "daily" else range(2, 4)  # broke out within ~2 weeks
+    lookback_bars = range(2, fresh + 1)  # broke out within ~2 weeks
     broke_recently = above > 0 and any(cl[-j] <= U.at(last - j + 1) for j in lookback_bars)
     if above > 0 and not broke_recently:
         return None  # broke out a while ago; stale
@@ -347,6 +376,8 @@ def find_triangle(df: pd.DataFrame, tf: str = "daily") -> dict | None:
         # Stop a few % back under the breakout line (or the floor, if that's closer) - a breakout that
         # falls well back into the triangle has failed.
         sl = max(l_now * 0.99, u_now * 0.94)
+        if (buy - sl) / buy > MAX_RISK:
+            sl = u_now * 0.97  # ran a little past the line: the old ceiling is now the floor
         tgt = cap_target(buy, buy + height)
         if sl < buy and levels_ok(buy, sl, tgt):
             if status == "BREAKING_OUT":
