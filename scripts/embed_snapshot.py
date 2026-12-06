@@ -17,7 +17,7 @@ scan = json.loads((ROOT / "data" / "scanner_data.json").read_text())
 pf = json.loads((ROOT / "data" / "portfolio.json").read_text())
 pats = [s for s in scan["setups"] if s["pattern"] != "52W_HIGH_BREAKOUT"][:PER_TAB]
 outs = [s for s in scan["setups"] if s["pattern"] == "52W_HIGH_BREAKOUT"][:PER_TAB]
-scan = {**scan, "setups": pats + outs}
+scan = {**scan, "setups": pats + outs, "forming": scan.get("forming", [])[:PER_TAB]}
 scan.pop("nifty_candles", None)
 snap = {"saved_at": datetime.now().strftime("%d %b %Y %H:%M"), "scan": scan, "portfolio": pf}
 

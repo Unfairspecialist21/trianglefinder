@@ -4,7 +4,8 @@
 - Plain-English UI: no RSI/MACD/Bollinger or other jargon. Only pattern trendlines, Buy/Stop/Target, 2-sentence explanation.
 - ₹2,000 paper allocation per trade. Never lower a stop. Stop to breakeven at +5%.
 - Extended winners (+15–35%): don't add; trail stop under weekly swing lows. Book profit at +12–15% target.
-- Rank 52-week-high leaders that beat the Nifty 50 highest. Only buy stocks beating the Nifty by 10%+ (3 months); up >10% in 10 days = watchlist, not buy.
+- Rank stocks beating the Nifty 50 and at 52-week highs higher (ranking only, never a filter). Breakout up >10% in 10 days = watchlist, not buy.
+- Setups: breakouts, buy at support (floor of a triangle/channel, sell near the upper line), and forming triangles (watch only).
 - No real orders via Kite without the user's explicit go-ahead.
 
 ## Notes

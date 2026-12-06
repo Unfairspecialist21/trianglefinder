@@ -60,7 +60,10 @@ TARGET_CAP = 0.15           # profit-booking rule: target no more than +15%
 TARGET_FLOOR = 0.08         # and not less than +8% (not worth the trade otherwise)
 MIN_PRICE = 30.0
 MIN_TURNOVER_CR = 5.0       # median daily traded value, in crores
-MIN_BEAT_NIFTY_3M = 0.10    # only stocks beating the Nifty 50 by 10%+ over 3 months (our winners all did)
+SUPPORT_ZONE = 0.03         # within 3% above a floor line = "at support"
+SUPPORT_MIN_TOUCHES = 3     # the floor must have held at least 3 times to count as strong support
+SUPPORT_MIN_GAIN = 0.05     # a support buy needs at least 5% of room up to the ceiling
+FORMING_OUT = 25            # how many still-forming triangles to export
 MAX_RUN_10D = 0.10          # up >10% in 10 days = don't chase; watchlist it until it pulls back (M&M, BLUESTARCO)
 CANDLES_OUT = 260           # ~1 year of candles exported per setup
 
@@ -189,6 +192,12 @@ def cap_target(buy: float, raw_target: float) -> float:
     return float(np.clip(raw_target, buy * (1 + TARGET_FLOOR), buy * (1 + TARGET_CAP)))
 
 
+def support_target(buy: float, resistance: float) -> float | None:
+    """Sell just under the upper line, capped at +15%; None if there isn't enough room to be worth it."""
+    tgt = min(resistance * 0.99, buy * (1 + TARGET_CAP))
+    return tgt if tgt / buy - 1 >= SUPPORT_MIN_GAIN else None
+
+
 def find_triangle(df: pd.DataFrame) -> dict | None:
     sub = df.iloc[-TRI_LOOKBACK:]
     off = len(df) - len(sub)
@@ -233,49 +242,60 @@ def find_triangle(df: pd.DataFrame) -> dict | None:
     broke_recently = above > 0 and any(cl[-j] <= U.at(last - j + 1) for j in range(2, 6))
     if above > 0 and not broke_recently:
         return None  # broke out a while ago; stale
-    if above <= 0 and -above > NEAR_BREAKOUT:
-        return None  # still deep inside the triangle
-
-    height = U.at(start) - L.at(start)
-    if above > 0:
-        status, buy = "BREAKING_OUT", close
-    else:
-        status, buy = "NEAR_BREAKOUT", u_now * 1.005
-    sl = l_now * 0.99  # just under today's rising floor
-    if sl >= buy:
-        return None
-    tgt = cap_target(buy, buy + height)
-    if not levels_ok(buy, sl, tgt):
-        return None
 
     first_month = month(sub, start)
-    ceiling_txt = rupees(u_now)
+    ceiling_txt, floor_txt = rupees(u_now), rupees(l_now)
     if kind == "ASCENDING_TRIANGLE":
         s1 = (f"Sellers have capped the price near {ceiling_txt} since {first_month}, "
               f"but buyers keep stepping in at higher prices on every dip, squeezing it into a narrowing triangle.")
     else:
         s1 = (f"Since {first_month} each rally has stopped a little lower and each dip has been bought a little higher, "
               f"so the price is coiling into a tighter and tighter triangle.")
-    if status == "BREAKING_OUT":
-        s2 = (f"It has just pushed out of the top of the triangle; buy around {rupees(buy)}, "
-              f"exit if it falls back below {rupees(sl)}, and book profit near {rupees(tgt)}.")
-    else:
-        s2 = (f"A close above {ceiling_txt} would show the sellers are exhausted; buy around {rupees(buy)}, "
-              f"exit below {rupees(sl)}, and book profit near {rupees(tgt)}.")
+    lines = [
+        {"label": "Ceiling", "role": "resistance",
+         "points": [{"date": dstr(df, off + U.i1), "price": round(U.p1, 2)},
+                    {"date": dstr(df, off + last), "price": round(u_now, 2)}]},
+        {"label": "Rising floor", "role": "support",
+         "points": [{"date": dstr(df, off + L.i1), "price": round(L.p1, 2)},
+                    {"date": dstr(df, off + last), "price": round(l_now, 2)}]},
+    ]
+    base = {"pattern": kind, "touches": u_t + l_t, "trendlines": lines,
+            "breakout_above": round(u_now, 2), "support_at": round(l_now, 2)}
 
-    return {
-        "pattern": kind, "status": status, "buy_around": buy, "stop_loss": sl, "target": tgt,
-        "explanation": f"{s1} {s2}",
-        "touches": u_t + l_t,
-        "trendlines": [
-            {"label": "Ceiling", "role": "resistance",
-             "points": [{"date": dstr(df, off + U.i1), "price": round(U.p1, 2)},
-                        {"date": dstr(df, off + last), "price": round(u_now, 2)}]},
-            {"label": "Rising floor", "role": "support",
-             "points": [{"date": dstr(df, off + L.i1), "price": round(L.p1, 2)},
-                        {"date": dstr(df, off + last), "price": round(l_now, 2)}]},
-        ],
-    }
+    # 1) At or near the breakout line: buy the breakout.
+    if above > 0 or -above <= NEAR_BREAKOUT:
+        height = U.at(start) - L.at(start)
+        if above > 0:
+            status, buy = "BREAKING_OUT", close
+        else:
+            status, buy = "NEAR_BREAKOUT", u_now * 1.005
+        sl = l_now * 0.99  # just under today's rising floor
+        tgt = cap_target(buy, buy + height)
+        if sl < buy and levels_ok(buy, sl, tgt):
+            if status == "BREAKING_OUT":
+                s2 = (f"It has just pushed out of the top of the triangle; buy around {rupees(buy)}, "
+                      f"exit if it falls back below {rupees(sl)}, and book profit near {rupees(tgt)}.")
+            else:
+                s2 = (f"A close above {ceiling_txt} would show the sellers are exhausted; buy around {rupees(buy)}, "
+                      f"exit below {rupees(sl)}, and book profit near {rupees(tgt)}.")
+            return {**base, "status": status, "buy_around": buy, "stop_loss": sl, "target": tgt,
+                    "explanation": f"{s1} {s2}"}
+
+    # 2) Sitting on a well-tested floor: buy at support, sell just under the ceiling.
+    if close / l_now - 1 <= SUPPORT_ZONE and l_t >= SUPPORT_MIN_TOUCHES:
+        buy, sl = close, l_now * 0.98
+        tgt = support_target(buy, u_now)
+        if tgt and levels_ok(buy, sl, tgt):
+            s2 = (f"It has pulled back to the rising floor near {floor_txt}, where buyers have stepped in {l_t} times; "
+                  f"buy around {rupees(buy)}, exit if it closes below {rupees(sl)}, and sell near the ceiling at {rupees(tgt)}.")
+            return {**base, "status": "AT_SUPPORT", "buy_around": buy, "stop_loss": sl, "target": tgt,
+                    "explanation": f"{s1} {s2}"}
+
+    # 3) Somewhere in the middle: nothing to do yet, but worth watching.
+    s2 = (f"Nothing to do yet: it becomes a buy on a close above {ceiling_txt}, "
+          f"or if it dips back to the floor near {floor_txt}.")
+    return {**base, "status": "FORMING", "buy_around": None, "stop_loss": None, "target": None,
+            "explanation": f"{s1} {s2}"}
 
 
 def find_channel(df: pd.DataFrame) -> dict | None:
@@ -310,11 +330,13 @@ def find_channel(df: pd.DataFrame) -> dict | None:
         s2 = (f"It is now pushing above the top of that channel, a sign the trend is speeding up; "
               f"buy around {rupees(buy)}, exit below {rupees(sl)}, and book profit near {rupees(tgt)}.")
     elif 0 <= pos <= 0.30:
-        status, buy = "NEAR_SUPPORT", close
+        status, buy = "AT_SUPPORT", close
         sl = bot * 0.97
-        tgt = cap_target(buy, top)
+        tgt = support_target(buy, top)
+        if not tgt:
+            return None
         s2 = (f"It is now resting near the bottom of that channel, where buyers have stepped in before; "
-              f"buy around {rupees(buy)}, exit below {rupees(sl)}, and book profit near {rupees(tgt)}.")
+              f"buy around {rupees(buy)}, exit below {rupees(sl)}, and sell near the top of the channel at {rupees(tgt)}.")
     else:
         return None
     if not levels_ok(buy, sl, tgt):
@@ -412,8 +434,15 @@ PATTERN_LABEL = {
 STATUS_LABEL = {
     "BREAKING_OUT": "Breaking out now",
     "NEAR_BREAKOUT": "Close to breaking out",
-    "NEAR_SUPPORT": "Near the channel floor",
+    "AT_SUPPORT": "Buying at support",
+    "FORMING": "Still forming",
 }
+
+
+def candles_json(df: pd.DataFrame) -> list[dict]:
+    return [{"d": ix.date().isoformat(), "o": round(float(r.Open), 2), "h": round(float(r.High), 2),
+             "l": round(float(r.Low), 2), "c": round(float(r.Close), 2), "v": int(r.Volume)}
+            for ix, r in df.iloc[-CANDLES_OUT:].iterrows()]
 
 
 def market_mood(idx_df: pd.DataFrame) -> dict:
@@ -451,7 +480,7 @@ def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--limit", type=int, help="scan only the first N Nifty 500 stocks")
     ap.add_argument("--symbols", help="comma-separated NSE symbols to scan instead of the Nifty 500")
-    ap.add_argument("--top", type=int, default=40, help="max setups to export (default 40)")
+    ap.add_argument("--top", type=int, default=60, help="max setups to export (default 60)")
     ap.add_argument("--earnings", action="store_true", help="check profit growth for top 15 outliers")
     args = ap.parse_args()
 
@@ -469,7 +498,7 @@ def main() -> int:
     if PORTFOLIO.exists():
         owned = {p["symbol"] for p in json.loads(PORTFOLIO.read_text())["open_positions"]}
 
-    setups, watchlist, scanned, skipped_liquidity, skipped_weak = [], [], 0, 0, 0
+    setups, watchlist, forming, scanned, skipped_liquidity = [], [], [], 0, 0
     for t, df in data.items():
         sym = t[:-3]
         scanned += 1
@@ -478,16 +507,17 @@ def main() -> int:
             if df["Close"].iloc[-1] < MIN_PRICE or st["turnover_cr"] < MIN_TURNOVER_CR:
                 skipped_liquidity += 1
                 continue
-            hit = find_triangle(df) or find_outlier(df, st) or find_channel(df)
+            tri = find_triangle(df)
+            hit = (tri if tri and tri["status"] != "FORMING" else None) or find_outlier(df, st) or find_channel(df)
+            if not hit and tri:
+                forming.append((sym, df, st, tri))
+                continue
         except Exception as e:  # noqa: BLE001
             print(f"  {sym}: {e}", file=sys.stderr)
             continue
         if not hit:
             continue
-        if st["beats_nifty_3m"] < MIN_BEAT_NIFTY_3M:
-            skipped_weak += 1
-            continue
-        if st["run_10d"] > MAX_RUN_10D:
+        if hit["status"] in ("BREAKING_OUT", "NEAR_BREAKOUT") and st["run_10d"] > MAX_RUN_10D:
             lines = [t for t in hit["trendlines"] if t["role"] == "resistance"]
             wait = lines[0]["points"][-1]["price"] if lines else hit["buy_around"]
             last = float(df["Close"].iloc[-1])
@@ -524,14 +554,13 @@ def main() -> int:
             + (15 if near_high else 0)
             + min(st["vol_ratio"], 3) * 5
             + hit["touches"] * 2
-            + (10 if hit["status"] == "BREAKING_OUT" else 0)
+            + (10 if hit["status"] == "BREAKING_OUT" else 6 if hit["status"] == "AT_SUPPORT" else 0)
             + (8 if hit["pattern"] == "52W_HIGH_BREAKOUT" else 0)
             - (25 if sym in owned else 0)
         )
 
         name, industry = meta.get(sym, (sym, ""))
         buy, sl, tgt = hit["buy_around"], hit["stop_loss"], hit["target"]
-        c = df.iloc[-CANDLES_OUT:]
         setups.append({
             "symbol": sym, "kite_symbol": f"NSE:{sym}", "name": name, "industry": industry,
             "pattern": hit["pattern"], "pattern_label": PATTERN_LABEL[hit["pattern"]],
@@ -548,15 +577,28 @@ def main() -> int:
             "already_owned": sym in owned,
             "score": round(score, 1),
             "trendlines": hit["trendlines"],
-            "candles": [
-                {"d": ix.date().isoformat(), "o": round(float(r.Open), 2), "h": round(float(r.High), 2),
-                 "l": round(float(r.Low), 2), "c": round(float(r.Close), 2), "v": int(r.Volume)}
-                for ix, r in c.iterrows()
-            ],
+            "candles": candles_json(df),
         })
 
     setups.sort(key=lambda s: s["score"], reverse=True)
     setups = setups[: args.top]
+
+    forming.sort(key=lambda f: f[2]["beats_nifty_3m"], reverse=True)
+    forming_out = []
+    forming = [f for f in forming if float(f[1]["Close"].iloc[-1]) < f[3]["breakout_above"]]  # still below the ceiling
+    for sym, df, st, tri in forming[:FORMING_OUT]:
+        close = float(df["Close"].iloc[-1])
+        forming_out.append({
+            "symbol": sym, "kite_symbol": f"NSE:{sym}", "name": meta.get(sym, (sym, ""))[0],
+            "industry": meta.get(sym, (sym, ""))[1],
+            "pattern": tri["pattern"], "pattern_label": PATTERN_LABEL[tri["pattern"]],
+            "status": "FORMING", "status_label": STATUS_LABEL["FORMING"],
+            "last_close": round(close, 2), "breakout_above": tri["breakout_above"], "support_at": tri["support_at"],
+            "to_breakout_pct": round((tri["breakout_above"] / close - 1) * 100, 1),
+            "explanation": tri["explanation"], "tags": [], "already_owned": sym in owned,
+            "beats_nifty_3m_pct": round(st["beats_nifty_3m"] * 100, 1),
+            "trendlines": tri["trendlines"], "candles": candles_json(df),
+        })
 
     if args.earnings:
         for s in [s for s in setups if s["pattern"] == "52W_HIGH_BREAKOUT"][:15]:
@@ -573,12 +615,12 @@ def main() -> int:
         "universe": "Custom list" if args.symbols else "Nifty 500",
         "scanned": scanned,
         "skipped_illiquid": skipped_liquidity,
-        "skipped_lagging_nifty": skipped_weak,
         "market": market_mood(idx),
         "nifty_candles": [
             {"d": ix.date().isoformat(), "c": round(float(r.Close), 2)} for ix, r in idx.iloc[-CANDLES_OUT:].iterrows()
         ],
         "setups": setups,
+        "forming": forming_out,
         "watchlist": sorted(watchlist, key=lambda w: -w["beats_nifty_3m_pct"]),
     }
     OUT.write_text(json.dumps(out, separators=(",", ":")))
@@ -594,7 +636,7 @@ def main() -> int:
         print(f"\n Watchlist - strong but ran too fast; wait for a pullback ({len(out['watchlist'])}):")
         for w in out["watchlist"]:
             print(f"  {w['symbol']:<12} up {w['run_10d_pct']:.0f}% in 10 days, now {w['last_close']:,.1f}; wait for ~{w['wait_for']:,.1f}")
-    print(f"\n Skipped {skipped_weak} pattern(s) on stocks not beating the Nifty by {MIN_BEAT_NIFTY_3M:.0%}.")
+    print(f"\n Still forming (not ready yet): {len(out['forming'])} triangles exported.")
     return 0
 
 
