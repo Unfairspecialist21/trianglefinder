@@ -1,20 +1,23 @@
 #!/usr/bin/env python3
 """
-TriangleFinder - Nifty 500 pattern scanner.
+TriangleFinder - NSE pattern scanner (all listed NSE stocks by default).
 
-Looks for four kinds of setups on daily NSE candles (yfinance, .NS suffix):
+Looks for these setups (yfinance, .NS suffix):
 
-  ASCENDING_TRIANGLE    flat ceiling + rising floor (buyers getting more eager)
-  SYMMETRICAL_TRIANGLE  falling ceiling + rising floor (price coiling tighter)
-  YEARLY_CHANNEL        a 1-year rising channel, price near its floor or breaking above it
+  ASCENDING_TRIANGLE    flat ceiling + rising floor        - on daily AND weekly candles
+  SYMMETRICAL_TRIANGLE  falling ceiling + rising floor     - on daily AND weekly candles
+  RISING / SIDEWAYS CHANNEL  3, 6 or 12-month channels, price at the floor or breaking above the top
   52W_HIGH_BREAKOUT     fresh 52-week high, beating the Nifty 50, with heavy volume (the "outliers")
+
+Each triangle/channel is a breakout buy, a buy-at-support (sell near the upper line), or still forming.
 
 For every setup it computes Buy Around / Stop Loss / Target levels, a 2-sentence
 plain-English explanation, the trendline coordinates and ~1 year of real OHLCV candles,
 and writes everything to data/scanner_data.json for triangle_finder.html.
 
 Usage:
-  python scripts/scan_nse.py                 # full Nifty 500 scan
+  python scripts/scan_nse.py                 # every NSE stock (~2,600; a few minutes)
+  python scripts/scan_nse.py --universe nifty500
   python scripts/scan_nse.py --limit 50      # quick test on the first 50 stocks
   python scripts/scan_nse.py --symbols BEL,DLF,TIMEX
   python scripts/scan_nse.py --earnings      # also check quarterly profit growth for top outliers (slower)
@@ -36,6 +39,9 @@ import pandas as pd
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "data" / "scanner_data.json"
 UNIVERSE_CACHE = ROOT / "data" / "nifty500.csv"
+ALL_NSE_CACHE = ROOT / "data" / "nse_equities.csv"
+SECTOR_CACHE = ROOT / "data" / "sectors.json"
+ALL_NSE_URL = "https://archives.nseindia.com/content/equities/EQUITY_L.csv"
 PORTFOLIO = ROOT / "data" / "portfolio.json"
 UNIVERSE_URLS = [
     "https://archives.nseindia.com/content/indices/ind_nifty500list.csv",
@@ -44,11 +50,14 @@ UNIVERSE_URLS = [
 INDEX = "^NSEI"
 
 # --- tunables -----------------------------------------------------------------
-PIVOT_K = 5                 # a swing high/low must be the extreme of +-5 days
-TRI_LOOKBACK = 130          # triangles are searched in the last ~6 months
-TRI_MIN_SPAN = 25           # a triangle must span at least ~5 weeks
+# Triangle search per timeframe (in bars of that timeframe).
+TF = {
+    # daily: ~6-month triangles; a swing point is the extreme of +-5 days; last touch within ~2 months
+    "daily": dict(pivot_k=5, lookback=130, min_span=25, recent_anchor=45, min_gap=10),
+    # weekly: up to ~3-year triangles (like a multi-year coil on a weekly chart); last touch within ~7 months
+    "weekly": dict(pivot_k=3, lookback=156, min_span=26, recent_anchor=30, min_gap=6),
+}
 TRI_MIN_TOUCHES = 5         # at least 5 swing points must sit on the two lines combined
-TRI_RECENT_ANCHOR = 45      # the last touch of each line must be within ~2 months
 LINE_TOL = 0.015            # closes may poke 1.5% through a line before it's "broken"
 TOUCH_TOL = 0.015           # a pivot within 1.5% of a line counts as a touch
 FLAT_TOL = 0.035            # ceiling that moves <3.5% over the pattern counts as flat
@@ -59,36 +68,61 @@ MIN_RR = 1.5                # need at least 1.5x reward for the risk
 TARGET_CAP = 0.15           # profit-booking rule: target no more than +15%
 TARGET_FLOOR = 0.08         # and not less than +8% (not worth the trade otherwise)
 MIN_PRICE = 30.0
-MIN_TURNOVER_CR = 5.0       # median daily traded value, in crores
+MIN_TURNOVER_CR = 1.0       # median daily traded value, in crores (small caps welcome, but must be tradable)
 SUPPORT_ZONE = 0.03         # within 3% above a floor line = "at support"
 SUPPORT_MIN_TOUCHES = 3     # the floor must have held at least 3 times to count as strong support
 SUPPORT_MIN_GAIN = 0.05     # a support buy needs at least 5% of room up to the ceiling
-FORMING_OUT = 25            # how many still-forming triangles to export
+FORMING_OUT = 40            # how many still-forming triangles to export
+CHANNEL_WINDOWS = (250, 125, 65)  # 12, 6 and 3-month channels (longest valid one wins)
+TOP_PICKS = 5               # best buys of the day...
+MAX_PER_SECTOR = 2          # ...with at most 2 per sector, counting positions already held
 MAX_RUN_10D = 0.10          # up >10% in 10 days = don't chase; watchlist it until it pulls back (M&M, BLUESTARCO)
-CANDLES_OUT = 260           # ~1 year of candles exported per setup
+CANDLES_OUT = 260           # ~1 year of daily candles exported per setup
+WEEKS_OUT = 160             # ~3 years of weekly candles for weekly setups
+HISTORY_DAYS = 4 * 365      # history to download (weekly triangles need ~3 years)
 
 
 # ============================================================================ data
 
-def load_universe(limit: int | None, symbols: list[str] | None) -> pd.DataFrame:
-    if symbols:
-        return pd.DataFrame({"Symbol": symbols, "Company Name": symbols, "Industry": ""})
-    df = None
-    for url in UNIVERSE_URLS:
+def _fetch_csv(url: str) -> pd.DataFrame:
+    req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
+    df = pd.read_csv(io.StringIO(urllib.request.urlopen(req, timeout=30).read().decode("utf-8")))
+    df.columns = [c.strip() for c in df.columns]
+    return df
+
+
+def _cached(url_list: list[str], cache: Path) -> pd.DataFrame | None:
+    for url in url_list:
         try:
-            req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
-            txt = urllib.request.urlopen(req, timeout=30).read().decode("utf-8")
-            df = pd.read_csv(io.StringIO(txt))
-            df.to_csv(UNIVERSE_CACHE, index=False)
-            break
+            df = _fetch_csv(url)
+            df.to_csv(cache, index=False)
+            return df
         except Exception as e:  # noqa: BLE001
             print(f"  could not fetch {url}: {e}", file=sys.stderr)
-    if df is None:
-        if not UNIVERSE_CACHE.exists():
-            sys.exit("No Nifty 500 list available (network failed and no cached data/nifty500.csv).")
-        print("  using cached data/nifty500.csv", file=sys.stderr)
-        df = pd.read_csv(UNIVERSE_CACHE)
-    df = df[df.get("Series", "EQ") == "EQ"] if "Series" in df else df
+    if cache.exists():
+        print(f"  using cached {cache.relative_to(ROOT)}", file=sys.stderr)
+        return pd.read_csv(cache)
+    return None
+
+
+def load_universe(universe: str, limit: int | None, symbols: list[str] | None) -> pd.DataFrame:
+    """Returns columns Symbol, Company Name, Industry."""
+    if symbols:
+        return pd.DataFrame({"Symbol": symbols, "Company Name": symbols, "Industry": ""})
+    n500 = _cached(UNIVERSE_URLS, UNIVERSE_CACHE)
+    if universe == "nifty500":
+        if n500 is None:
+            sys.exit("No Nifty 500 list available.")
+        df = n500[n500["Series"] == "EQ"] if "Series" in n500 else n500
+        df = df[["Symbol", "Company Name", "Industry"]]
+    else:
+        allx = _cached([ALL_NSE_URL], ALL_NSE_CACHE)
+        if allx is None:
+            sys.exit("No NSE equity list available.")
+        allx = allx[allx["SERIES"].isin(["EQ", "BE"])]  # BE = trade-for-trade; fine for swing trades
+        df = allx.rename(columns={"SYMBOL": "Symbol", "NAME OF COMPANY": "Company Name"})[["Symbol", "Company Name"]]
+        ind = dict(zip(n500["Symbol"], n500["Industry"])) if n500 is not None else {}
+        df["Industry"] = df["Symbol"].map(ind).fillna("")
     return df.head(limit) if limit else df
 
 
@@ -107,11 +141,44 @@ def download(tickers: list[str], start: date, batch: int = 100) -> dict[str, pd.
                 df = df[["Open", "High", "Low", "Close", "Volume"]].dropna()
                 df = df[df["Volume"] > 0]
                 df.index = pd.to_datetime(df.index).tz_localize(None)
-                if len(df) >= 200:
+                if len(df) >= 120:  # need ~6 months of history at least
                     out[t] = df
             except Exception:  # noqa: BLE001
                 pass
     return out
+
+
+def to_weekly(df: pd.DataFrame) -> pd.DataFrame:
+    """Weekly candles, each stamped with the last real trading day of its week."""
+    wk = df.resample("W-FRI").agg({"Open": "first", "High": "max", "Low": "min", "Close": "last", "Volume": "sum"})
+    last_day = df.index.to_series().resample("W-FRI").last()
+    wk.index = last_day.reindex(wk.index).values
+    return wk.dropna()
+
+
+def load_sectors(symbols: list[str]) -> dict[str, str]:
+    """Sector for each symbol from yfinance, cached in data/sectors.json (one slow lookup per stock, ever)."""
+    from concurrent.futures import ThreadPoolExecutor
+
+    import yfinance as yf
+
+    cache = json.loads(SECTOR_CACHE.read_text()) if SECTOR_CACHE.exists() else {}
+    missing = [s for s in set(symbols) if s not in cache]
+
+    def look(sym):
+        try:
+            return sym, (yf.Ticker(f"{sym}.NS").info or {}).get("sector") or "Other"
+        except Exception:  # noqa: BLE001
+            return sym, None
+
+    if missing:
+        print(f"  looking up sectors for {len(missing)} stocks ...", file=sys.stderr)
+        with ThreadPoolExecutor(8) as ex:
+            for sym, sec in ex.map(look, missing):
+                if sec:
+                    cache[sym] = sec
+        SECTOR_CACHE.write_text(json.dumps(cache, indent=0, sort_keys=True))
+    return {s: cache.get(s, "Other") for s in symbols}
 
 
 # ============================================================================ geometry
@@ -136,7 +203,8 @@ class Line:
         return self.p1 + self.slope * (i - self.i1)
 
 
-def best_line(piv: list[int], price: np.ndarray, close: np.ndarray, n: int, side: str) -> tuple[Line, int] | None:
+def best_line(piv: list[int], price: np.ndarray, close: np.ndarray, n: int, side: str,
+              recent_anchor: int = 45, min_gap: int = 10) -> tuple[Line, int] | None:
     """
     Pick the line through two pivots that the most other pivots touch, without
     closes cutting through it between its first anchor and (n - 3).
@@ -147,7 +215,7 @@ def best_line(piv: list[int], price: np.ndarray, close: np.ndarray, n: int, side
     for a_pos in range(len(piv)):
         for b_pos in range(a_pos + 1, len(piv)):
             a, b = piv[a_pos], piv[b_pos]
-            if b - a < 10 or (n - 1) - b > TRI_RECENT_ANCHOR:
+            if b - a < min_gap or (n - 1) - b > recent_anchor:
                 continue
             ln = Line(a, price[a], b, price[b])
             if side == "lower" and ln.slope <= 0:
@@ -198,20 +266,26 @@ def support_target(buy: float, resistance: float) -> float | None:
     return tgt if tgt / buy - 1 >= SUPPORT_MIN_GAIN else None
 
 
-def find_triangle(df: pd.DataFrame) -> dict | None:
-    sub = df.iloc[-TRI_LOOKBACK:]
+def find_triangle(df: pd.DataFrame, tf: str = "daily") -> dict | None:
+    """df is daily candles; with tf='weekly' the search runs on weekly candles."""
+    P = TF[tf]
+    if tf == "weekly":
+        df = to_weekly(df)
+        if len(df) < 60:
+            return None
+    sub = df.iloc[-P["lookback"]:]
     off = len(df) - len(sub)
     hi, lo, cl = sub["High"].values, sub["Low"].values, sub["Close"].values
     n = len(sub)
-    ph, pl = pivots(hi, PIVOT_K, "high"), pivots(lo, PIVOT_K, "low")
-    up = best_line(ph, hi, cl, n, "upper")
-    dn = best_line(pl, lo, cl, n, "lower")
+    ph, pl = pivots(hi, P["pivot_k"], "high"), pivots(lo, P["pivot_k"], "low")
+    up = best_line(ph, hi, cl, n, "upper", P["recent_anchor"], P["min_gap"])
+    dn = best_line(pl, lo, cl, n, "lower", P["recent_anchor"], P["min_gap"])
     if not up or not dn:
         return None
     (U, u_t), (L, l_t) = up, dn
     start = min(U.i1, L.i1)
     span = (n - 1) - start
-    if span < TRI_MIN_SPAN or L.slope <= 0 or u_t + l_t < TRI_MIN_TOUCHES:
+    if span < P["min_span"] or L.slope <= 0 or u_t + l_t < TRI_MIN_TOUCHES:
         return None
 
     last = n - 1
@@ -239,11 +313,12 @@ def find_triangle(df: pd.DataFrame) -> dict | None:
     above = close / u_now - 1
     if above > MAX_CHASE:
         return None  # already ran away; don't chase
-    broke_recently = above > 0 and any(cl[-j] <= U.at(last - j + 1) for j in range(2, 6))
+    lookback_bars = range(2, 6) if tf == "daily" else range(2, 4)  # broke out within ~a week / 2 weeks
+    broke_recently = above > 0 and any(cl[-j] <= U.at(last - j + 1) for j in lookback_bars)
     if above > 0 and not broke_recently:
         return None  # broke out a while ago; stale
 
-    first_month = month(sub, start)
+    first_month = sub.index[start].strftime("%B %Y" if tf == "weekly" else "%B")
     ceiling_txt, floor_txt = rupees(u_now), rupees(l_now)
     if kind == "ASCENDING_TRIANGLE":
         s1 = (f"Sellers have capped the price near {ceiling_txt} since {first_month}, "
@@ -259,7 +334,7 @@ def find_triangle(df: pd.DataFrame) -> dict | None:
          "points": [{"date": dstr(df, off + L.i1), "price": round(L.p1, 2)},
                     {"date": dstr(df, off + last), "price": round(l_now, 2)}]},
     ]
-    base = {"pattern": kind, "touches": u_t + l_t, "trendlines": lines,
+    base = {"pattern": kind, "touches": u_t + l_t, "trendlines": lines, "timeframe": tf,
             "breakout_above": round(u_now, 2), "support_at": round(l_now, 2)}
 
     # 1) At or near the breakout line: buy the breakout.
@@ -298,63 +373,97 @@ def find_triangle(df: pd.DataFrame) -> dict | None:
             "explanation": f"{s1} {s2}"}
 
 
-def find_channel(df: pd.DataFrame) -> dict | None:
-    sub = df.iloc[-250:]
-    off = len(df) - len(sub)
+def _channel_fit(df: pd.DataFrame, win: int) -> dict | None:
+    """A rising or sideways price channel over the last `win` days, or None."""
+    sub = df.iloc[-win:]
     n = len(sub)
+    if n < win:
+        return None
     x = np.arange(n)
     cl, hi, lo = sub["Close"].values, sub["High"].values, sub["Low"].values
     slope, icpt = np.polyfit(x, cl, 1)
     fit = slope * x + icpt
-    if fit[0] <= 0 or slope <= 0:
+    if fit[0] <= 0:
         return None
-    ss_res = float(((cl - fit) ** 2).sum())
-    ss_tot = float(((cl - cl.mean()) ** 2).sum())
-    r2 = 1 - ss_res / ss_tot if ss_tot else 0
-    yearly_gain = fit[-1] / fit[0] - 1
-    if r2 < 0.75 or yearly_gain < 0.15:
-        return None
+    gain = fit[-1] / fit[0] - 1
+    if gain < -0.03:
+        return None  # falling channels: not our trade
+    sideways = gain < 0.08
+    if not sideways:
+        ss_tot = float(((cl - cl.mean()) ** 2).sum())
+        r2 = 1 - float(((cl - fit) ** 2).sum()) / ss_tot if ss_tot else 0
+        if r2 < 0.6:
+            return None  # too ragged to call a channel
     up_off = float(np.percentile(hi - fit, 97))
     lo_off = float(np.percentile(lo - fit, 3))
     top, bot = fit[-1] + up_off, fit[-1] + lo_off
     width = (top - bot) / fit[-1]
-    if width > 0.40 or bot <= 0:
+    if bot <= 0 or width > 0.35 or width < 0.06:
         return None
+    # A real channel has been tested on both sides at least twice.
+    k = 3 if win <= 65 else 5
+    ph, pl = pivots(hi, k, "high"), pivots(lo, k, "low")
+    t_top = sum(1 for i in ph if abs(hi[i] - (fit[i] + up_off)) / (fit[i] + up_off) <= 0.025)
+    t_bot = sum(1 for i in pl if abs(lo[i] - (fit[i] + lo_off)) / (fit[i] + lo_off) <= 0.025)
+    if t_top < 2 or t_bot < 2:
+        return None
+    return dict(win=n, fit=fit, up_off=up_off, lo_off=lo_off, top=top, bot=bot, gain=gain,
+                sideways=sideways, t_top=t_top, t_bot=t_bot)
 
-    close = cl[-1]
-    pos = (close - bot) / (top - bot)
-    if close > top and close / top - 1 <= MAX_CHASE:
-        status, buy = "BREAKING_OUT", close
-        sl = max(bot, fit[-1]) * 0.98
-        tgt = cap_target(buy, buy * (1 + TARGET_CAP))
-        s2 = (f"It is now pushing above the top of that channel, a sign the trend is speeding up; "
-              f"buy around {rupees(buy)}, exit below {rupees(sl)}, and book profit near {rupees(tgt)}.")
-    elif 0 <= pos <= 0.30:
-        status, buy = "AT_SUPPORT", close
-        sl = bot * 0.97
-        tgt = support_target(buy, top)
-        if not tgt:
-            return None
-        s2 = (f"It is now resting near the bottom of that channel, where buyers have stepped in before; "
-              f"buy around {rupees(buy)}, exit below {rupees(sl)}, and sell near the top of the channel at {rupees(tgt)}.")
-    else:
-        return None
-    if not levels_ok(buy, sl, tgt):
-        return None
-    s1 = (f"For the past year this stock has climbed steadily inside a rising channel, "
-          f"gaining about {yearly_gain * 100:.0f}% along the way.")
-    return {
-        "pattern": "YEARLY_CHANNEL", "status": status, "buy_around": buy, "stop_loss": sl, "target": tgt,
-        "explanation": f"{s1} {s2}", "touches": 0, "channel_fit": round(r2, 2),
-        "trendlines": [
-            {"label": "Channel top", "role": "resistance",
-             "points": [{"date": dstr(df, off), "price": round(fit[0] + up_off, 2)},
-                        {"date": dstr(df, off + n - 1), "price": round(top, 2)}]},
-            {"label": "Channel floor", "role": "support",
-             "points": [{"date": dstr(df, off), "price": round(fit[0] + lo_off, 2)},
-                        {"date": dstr(df, off + n - 1), "price": round(bot, 2)}]},
-        ],
-    }
+
+def find_channel(df: pd.DataFrame) -> dict | None:
+    """Longest valid 12/6/3-month channel; buy at its floor or on a fresh break above its top."""
+    for win in CHANNEL_WINDOWS:
+        ch = _channel_fit(df, win)
+        if not ch:
+            continue
+        cl = df["Close"].values
+        close, top, bot, fit = cl[-1], ch["top"], ch["bot"], ch["fit"]
+        n, off = ch["win"], len(df) - ch["win"]
+        months = {250: 12, 125: 6, 65: 3}[win]
+        kind = "SIDEWAYS_CHANNEL" if ch["sideways"] else "RISING_CHANNEL"
+        label = f"{'Sideways' if ch['sideways'] else 'Rising'} Channel ({months} months)"
+        pos = (close - bot) / (top - bot)
+        prev_top = [fit[-j] + ch["up_off"] for j in range(2, 6)]
+        fresh = any(cl[-j] <= prev_top[j - 2] for j in range(2, 6))
+        if close > top and close / top - 1 <= MAX_CHASE and fresh:
+            status, buy = "BREAKING_OUT", close
+            sl = max(bot, top * 0.93) * 0.98
+            tgt = cap_target(buy, buy + (top - bot))
+            s2 = (f"It is now pushing above the top of that channel; "
+                  f"buy around {rupees(buy)}, exit below {rupees(sl)}, and book profit near {rupees(tgt)}.")
+        elif 0 <= pos <= 0.30:
+            status, buy = "AT_SUPPORT", close
+            sl = bot * 0.97
+            tgt = support_target(buy, top)
+            if not tgt:
+                continue
+            s2 = (f"It is now resting near the bottom of that channel, where buyers have stepped in {ch['t_bot']} times; "
+                  f"buy around {rupees(buy)}, exit below {rupees(sl)}, and sell near the top at {rupees(tgt)}.")
+        else:
+            continue
+        if not levels_ok(buy, sl, tgt):
+            continue
+        if ch["sideways"]:
+            s1 = (f"For the past {months} months this stock has bounced between about {rupees(bot)} and {rupees(top)}, "
+                  f"with buyers defending the bottom and sellers the top.")
+        else:
+            s1 = (f"For the past {months} months this stock has climbed steadily inside a rising channel, "
+                  f"gaining about {ch['gain'] * 100:.0f}% along the way.")
+        return {
+            "pattern": kind, "pattern_label": label, "status": status, "timeframe": "daily",
+            "buy_around": buy, "stop_loss": sl, "target": tgt,
+            "explanation": f"{s1} {s2}", "touches": ch["t_top"] + ch["t_bot"],
+            "trendlines": [
+                {"label": "Channel top", "role": "resistance",
+                 "points": [{"date": dstr(df, off), "price": round(fit[0] + ch["up_off"], 2)},
+                            {"date": dstr(df, off + n - 1), "price": round(top, 2)}]},
+                {"label": "Channel floor", "role": "support",
+                 "points": [{"date": dstr(df, off), "price": round(fit[0] + ch["lo_off"], 2)},
+                            {"date": dstr(df, off + n - 1), "price": round(bot, 2)}]},
+            ],
+        }
+    return None
 
 
 def strength(df: pd.DataFrame, idx: pd.Series) -> dict:
@@ -428,9 +537,15 @@ def find_outlier(df: pd.DataFrame, st: dict) -> dict | None:
 PATTERN_LABEL = {
     "ASCENDING_TRIANGLE": "Ascending Triangle",
     "SYMMETRICAL_TRIANGLE": "Symmetrical Triangle",
-    "YEARLY_CHANNEL": "Yearly Channel",
+    "RISING_CHANNEL": "Rising Channel",
+    "SIDEWAYS_CHANNEL": "Sideways Channel",
     "52W_HIGH_BREAKOUT": "52-Week High Breakout",
 }
+
+
+def label_of(hit: dict) -> str:
+    lab = hit.get("pattern_label") or PATTERN_LABEL[hit["pattern"]]
+    return lab + (" (weekly chart)" if hit.get("timeframe") == "weekly" else "")
 STATUS_LABEL = {
     "BREAKING_OUT": "Breaking out now",
     "NEAR_BREAKOUT": "Close to breaking out",
@@ -439,10 +554,14 @@ STATUS_LABEL = {
 }
 
 
-def candles_json(df: pd.DataFrame) -> list[dict]:
-    return [{"d": ix.date().isoformat(), "o": round(float(r.Open), 2), "h": round(float(r.High), 2),
+def candles_json(df: pd.DataFrame, tf: str = "daily") -> list[dict]:
+    if tf == "weekly":
+        df, n = to_weekly(df), WEEKS_OUT
+    else:
+        n = CANDLES_OUT
+    return [{"d": pd.Timestamp(ix).date().isoformat(), "o": round(float(r.Open), 2), "h": round(float(r.High), 2),
              "l": round(float(r.Low), 2), "c": round(float(r.Close), 2), "v": int(r.Volume)}
-            for ix, r in df.iloc[-CANDLES_OUT:].iterrows()]
+            for ix, r in df.iloc[-n:].iterrows()]
 
 
 def market_mood(idx_df: pd.DataFrame) -> dict:
@@ -478,25 +597,25 @@ def earnings_growth(ticker: str) -> float | None:
 
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--limit", type=int, help="scan only the first N Nifty 500 stocks")
-    ap.add_argument("--symbols", help="comma-separated NSE symbols to scan instead of the Nifty 500")
+    ap.add_argument("--universe", choices=["all", "nifty500"], default="all", help="all NSE stocks (default) or Nifty 500")
+    ap.add_argument("--limit", type=int, help="scan only the first N stocks")
+    ap.add_argument("--symbols", help="comma-separated NSE symbols to scan instead")
     ap.add_argument("--top", type=int, default=60, help="max setups to export (default 60)")
     ap.add_argument("--earnings", action="store_true", help="check profit growth for top 15 outliers")
     args = ap.parse_args()
 
-    uni = load_universe(args.limit, args.symbols.split(",") if args.symbols else None)
-    meta = {r["Symbol"]: (r.get("Company Name", r["Symbol"]), r.get("Industry", "")) for _, r in uni.iterrows()}
+    uni = load_universe(args.universe, args.limit, args.symbols.split(",") if args.symbols else None)
+    meta = {r["Symbol"]: (r["Company Name"], r["Industry"]) for _, r in uni.iterrows()}
     tickers = [f"{s}.NS" for s in meta]
-    start = date.today() - timedelta(days=420)
+    start = date.today() - timedelta(days=HISTORY_DAYS)
 
     print(f"Scanning {len(tickers)} stocks ...", file=sys.stderr)
     data = download(tickers + [INDEX], start)
     if INDEX not in data:
         sys.exit("Could not download the Nifty 50 index (^NSEI).")
     idx = data.pop(INDEX)
-    owned = set()
-    if PORTFOLIO.exists():
-        owned = {p["symbol"] for p in json.loads(PORTFOLIO.read_text())["open_positions"]}
+    pf = json.loads(PORTFOLIO.read_text()) if PORTFOLIO.exists() else {"open_positions": [], "pending_orders": []}
+    owned = {p["symbol"] for p in pf["open_positions"]} | {o["symbol"] for o in pf.get("pending_orders", [])}
 
     setups, watchlist, forming, scanned, skipped_liquidity = [], [], [], 0, 0
     for t, df in data.items():
@@ -507,16 +626,18 @@ def main() -> int:
             if df["Close"].iloc[-1] < MIN_PRICE or st["turnover_cr"] < MIN_TURNOVER_CR:
                 skipped_liquidity += 1
                 continue
-            tri = find_triangle(df)
-            hit = (tri if tri and tri["status"] != "FORMING" else None) or find_outlier(df, st) or find_channel(df)
-            if not hit and tri:
-                forming.append((sym, df, st, tri))
+            wtri = find_triangle(df, "weekly") if len(df) >= 300 else None
+            dtri = find_triangle(df, "daily")
+            tradable = lambda h: h if h and h["status"] != "FORMING" else None  # noqa: E731
+            hit = tradable(wtri) or tradable(dtri) or find_outlier(df, st) or find_channel(df)
+            if not hit:
+                if wtri or dtri:
+                    forming.append((sym, df, st, wtri or dtri))
                 continue
         except Exception as e:  # noqa: BLE001
             print(f"  {sym}: {e}", file=sys.stderr)
             continue
-        if not hit:
-            continue
+        tf = hit.get("timeframe", "daily")
         if hit["status"] in ("BREAKING_OUT", "NEAR_BREAKOUT") and st["run_10d"] > MAX_RUN_10D:
             lines = [t for t in hit["trendlines"] if t["role"] == "resistance"]
             wait = lines[0]["points"][-1]["price"] if lines else hit["buy_around"]
@@ -528,7 +649,7 @@ def main() -> int:
                 why = (f"Up {st['run_10d'] * 100:.0f}% in two weeks, then slipped back under {rupees(wait)}. "
                        f"Consider it only if it closes back above {rupees(wait)}.")
             watchlist.append({
-                "symbol": sym, "name": meta.get(sym, (sym, ""))[0], "pattern_label": PATTERN_LABEL[hit["pattern"]],
+                "symbol": sym, "name": meta.get(sym, (sym, ""))[0], "pattern_label": label_of(hit),
                 "last_close": round(last, 2), "wait_for": round(wait, 2),
                 "run_10d_pct": round(st["run_10d"] * 100, 1),
                 "beats_nifty_3m_pct": round(st["beats_nifty_3m"] * 100, 1),
@@ -538,6 +659,8 @@ def main() -> int:
 
         near_high = st["pct_from_52w_high"] >= -0.03
         tags = []
+        if tf == "weekly":
+            tags.append("Weekly-chart pattern")
         if near_high:
             tags.append("At/near 52-week high")
         if st["beats_nifty_3m"] >= 0.10:
@@ -547,7 +670,8 @@ def main() -> int:
         if sym in owned:
             tags.append("Already in your portfolio - don't add more")
 
-        # Ranking: outlier strength first (the user's edge), then pattern quality and fresh breakouts.
+        # Ranking only (nothing is filtered out by these): strength vs the Nifty, new highs, volume,
+        # pattern quality, bigger (weekly) patterns, and fresh breakouts.
         score = (
             max(0.0, st["beats_nifty_3m"]) * 100 * 0.5
             + max(0.0, st["beats_nifty_6m"]) * 100 * 0.2
@@ -556,6 +680,7 @@ def main() -> int:
             + hit["touches"] * 2
             + (10 if hit["status"] == "BREAKING_OUT" else 6 if hit["status"] == "AT_SUPPORT" else 0)
             + (8 if hit["pattern"] == "52W_HIGH_BREAKOUT" else 0)
+            + (8 if tf == "weekly" else 0)
             - (25 if sym in owned else 0)
         )
 
@@ -563,7 +688,7 @@ def main() -> int:
         buy, sl, tgt = hit["buy_around"], hit["stop_loss"], hit["target"]
         setups.append({
             "symbol": sym, "kite_symbol": f"NSE:{sym}", "name": name, "industry": industry,
-            "pattern": hit["pattern"], "pattern_label": PATTERN_LABEL[hit["pattern"]],
+            "pattern": hit["pattern"], "pattern_label": label_of(hit), "timeframe": tf,
             "status": hit["status"], "status_label": STATUS_LABEL[hit["status"]],
             "last_close": round(float(df["Close"].iloc[-1]), 2),
             "buy_around": round(buy, 2), "stop_loss": round(sl, 2), "target": round(tgt, 2),
@@ -577,66 +702,90 @@ def main() -> int:
             "already_owned": sym in owned,
             "score": round(score, 1),
             "trendlines": hit["trendlines"],
-            "candles": candles_json(df),
+            "candles": candles_json(df, tf),
         })
 
     setups.sort(key=lambda s: s["score"], reverse=True)
     setups = setups[: args.top]
 
-    forming.sort(key=lambda f: f[2]["beats_nifty_3m"], reverse=True)
-    forming_out = []
     forming = [f for f in forming if float(f[1]["Close"].iloc[-1]) < f[3]["breakout_above"]]  # still below the ceiling
+    forming.sort(key=lambda f: (f[3]["timeframe"] == "weekly", f[2]["beats_nifty_3m"]), reverse=True)
+    forming_out = []
     for sym, df, st, tri in forming[:FORMING_OUT]:
         close = float(df["Close"].iloc[-1])
         forming_out.append({
             "symbol": sym, "kite_symbol": f"NSE:{sym}", "name": meta.get(sym, (sym, ""))[0],
             "industry": meta.get(sym, (sym, ""))[1],
-            "pattern": tri["pattern"], "pattern_label": PATTERN_LABEL[tri["pattern"]],
+            "pattern": tri["pattern"], "pattern_label": label_of(tri), "timeframe": tri["timeframe"],
             "status": "FORMING", "status_label": STATUS_LABEL["FORMING"],
             "last_close": round(close, 2), "breakout_above": tri["breakout_above"], "support_at": tri["support_at"],
             "to_breakout_pct": round((tri["breakout_above"] / close - 1) * 100, 1),
             "explanation": tri["explanation"], "tags": [], "already_owned": sym in owned,
             "beats_nifty_3m_pct": round(st["beats_nifty_3m"] * 100, 1),
-            "trendlines": tri["trendlines"], "candles": candles_json(df),
+            "trendlines": tri["trendlines"], "candles": candles_json(df, tri["timeframe"]),
         })
 
+    # Sectors (yfinance, cached) for everything we show or hold, then today's top picks:
+    # best-scoring buyable setups, at most MAX_PER_SECTOR per sector including what's already held.
+    held = [p["symbol"] for p in pf["open_positions"]] + [o["symbol"] for o in pf.get("pending_orders", [])]
+    sectors = load_sectors([s["symbol"] for s in setups] + [f["symbol"] for f in forming_out] + held)
+    for item in setups + forming_out:
+        item["sector"] = sectors.get(item["symbol"], "Other")
+    per_sector: dict[str, int] = {}
+    for h in held:
+        per_sector[sectors.get(h, "Other")] = per_sector.get(sectors.get(h, "Other"), 0) + 1
+    top_picks = []
+    for s_ in setups:
+        if len(top_picks) >= TOP_PICKS:
+            break
+        sec = s_["sector"]
+        if s_["already_owned"] or s_["status"] not in ("BREAKING_OUT", "AT_SUPPORT"):
+            continue
+        if sec != "Other" and per_sector.get(sec, 0) >= MAX_PER_SECTOR:
+            continue
+        per_sector[sec] = per_sector.get(sec, 0) + 1
+        s_["top_pick"] = True
+        s_["tags"].insert(0, "Top pick today")
+        top_picks.append(s_["symbol"])
+
     if args.earnings:
-        for s in [s for s in setups if s["pattern"] == "52W_HIGH_BREAKOUT"][:15]:
-            g = earnings_growth(f"{s['symbol']}.NS")
+        for s_ in [s_ for s_ in setups if s_["pattern"] == "52W_HIGH_BREAKOUT"][:15]:
+            g = earnings_growth(f"{s_['symbol']}.NS")
             if g is not None:
-                s["profit_growth_yoy_pct"] = round(g * 100, 1)
+                s_["profit_growth_yoy_pct"] = round(g * 100, 1)
                 if g >= 0.20:
-                    s["tags"].append("Profits growing fast")
+                    s_["tags"].append("Profits growing fast")
 
     as_of = max(df.index[-1] for df in data.values()).date().isoformat() if data else None
+    universe_name = "Custom list" if args.symbols else ("All NSE stocks" if args.universe == "all" else "Nifty 500")
     out = {
         "generated_at": datetime.now().isoformat(timespec="seconds"),
         "as_of": as_of,
-        "universe": "Custom list" if args.symbols else "Nifty 500",
+        "universe": universe_name,
         "scanned": scanned,
         "skipped_illiquid": skipped_liquidity,
         "market": market_mood(idx),
-        "nifty_candles": [
-            {"d": ix.date().isoformat(), "c": round(float(r.Close), 2)} for ix, r in idx.iloc[-CANDLES_OUT:].iterrows()
-        ],
+        "top_picks": top_picks,
         "setups": setups,
         "forming": forming_out,
         "watchlist": sorted(watchlist, key=lambda w: -w["beats_nifty_3m_pct"]),
     }
     OUT.write_text(json.dumps(out, separators=(",", ":")))
 
-    print(f"\nScanned {scanned} stocks (as of {as_of}). {out['market']['text']}")
+    print(f"\nScanned {scanned} stocks (as of {as_of}); {skipped_liquidity} skipped as too thinly traded. "
+          f"{out['market']['text']}")
     print(f"Found {len(setups)} setups -> {OUT.relative_to(ROOT)}\n")
-    print(f" {'Stock':<12}{'Pattern':<24}{'Status':<24}{'Buy':>9}{'Stop':>9}{'Target':>9}{'Risk':>7}{'Gain':>7}  Beats Nifty")
-    for s in setups:
-        print(f" {s['symbol']:<12}{s['pattern_label']:<24}{s['status_label']:<24}{s['buy_around']:>9,.1f}"
-              f"{s['stop_loss']:>9,.1f}{s['target']:>9,.1f}{s['risk_pct']:>6.1f}%{s['reward_pct']:>6.1f}%"
-              f"  {s['beats_nifty_3m_pct']:+.0f}%{'  (owned)' if s['already_owned'] else ''}")
+    print(f" {'Stock':<12}{'Pattern':<36}{'Status':<22}{'Buy':>9}{'Stop':>9}{'Target':>9}{'Risk':>6}{'Gain':>6}  Sector")
+    for s_ in setups:
+        print(f" {s_['symbol']:<12}{s_['pattern_label'][:35]:<36}{s_['status_label']:<22}{s_['buy_around']:>9,.1f}"
+              f"{s_['stop_loss']:>9,.1f}{s_['target']:>9,.1f}{s_['risk_pct']:>5.1f}%{s_['reward_pct']:>5.1f}%"
+              f"  {s_['sector']}{'  <- TOP PICK' if s_.get('top_pick') else ''}{'  (owned)' if s_['already_owned'] else ''}")
     if out["watchlist"]:
-        print(f"\n Watchlist - strong but ran too fast; wait for a pullback ({len(out['watchlist'])}):")
+        print(f"\n Watchlist - ran too fast; wait for a pullback ({len(out['watchlist'])}):")
         for w in out["watchlist"]:
             print(f"  {w['symbol']:<12} up {w['run_10d_pct']:.0f}% in 10 days, now {w['last_close']:,.1f}; wait for ~{w['wait_for']:,.1f}")
     print(f"\n Still forming (not ready yet): {len(out['forming'])} triangles exported.")
+    print(f" Top picks today (max {MAX_PER_SECTOR} per sector incl. holdings): {', '.join(top_picks) or 'none'}")
     return 0
 
 
