@@ -380,7 +380,80 @@
       "date": "2026-12-07",
       "event": "ENTRY",
       "detail": "KPIL: bought at the open, 1,311.10 (stop 1,254.56, target 1,487.29)"
+    },
+    {
+      "date": "2026-12-07",
+      "event": "ORDERS",
+      "detail": "Buy at Tue Dec 8 open: SUNTV, BANKINDIA, OPTIEMUS (skip if open > +2% over plan)."
+    },
+    {
+      "date": "2026-12-07",
+      "event": "CLEANUP",
+      "detail": "Sell at Tue Dec 8 open (held 10+ sessions, up <3%, not breaking out): HONASA, DLF, APOLLOHOSP, EICHERMOT, SUNPHARMA, TRENT."
     }
   ],
-  "pending_orders": []
+  "pending_orders": [
+    {
+      "symbol": "SUNTV",
+      "yf_ticker": "SUNTV.NS",
+      "buy_around": 658.2,
+      "stop_loss": 616.5,
+      "target": 756.93,
+      "setup": "Symmetrical Triangle (weekly chart) - Breaking out now",
+      "placed_date": "2026-12-07",
+      "max_gap_pct": 2.0
+    },
+    {
+      "symbol": "BANKINDIA",
+      "yf_ticker": "BANKINDIA.NS",
+      "buy_around": 175.29,
+      "stop_loss": 159.02,
+      "target": 201.58,
+      "setup": "52-Week High Breakout - Breaking out now",
+      "placed_date": "2026-12-07",
+      "max_gap_pct": 2.0
+    },
+    {
+      "symbol": "OPTIEMUS",
+      "yf_ticker": "OPTIEMUS.NS",
+      "buy_around": 782.25,
+      "stop_loss": 760.48,
+      "target": 825.5,
+      "setup": "Ascending Triangle - Buying at support",
+      "placed_date": "2026-12-07",
+      "max_gap_pct": 2.0
+    }
+  ],
+  "pending_exits": [
+    {
+      "symbol": "HONASA",
+      "reason": "SOLD: going nowhere",
+      "placed_date": "2026-12-07"
+    },
+    {
+      "symbol": "DLF",
+      "reason": "SOLD: going nowhere",
+      "placed_date": "2026-12-07"
+    },
+    {
+      "symbol": "APOLLOHOSP",
+      "reason": "SOLD: going nowhere",
+      "placed_date": "2026-12-07"
+    },
+    {
+      "symbol": "EICHERMOT",
+      "reason": "SOLD: going nowhere",
+      "placed_date": "2026-12-07"
+    },
+    {
+      "symbol": "SUNPHARMA",
+      "reason": "SOLD: going nowhere",
+      "placed_date": "2026-12-07"
+    },
+    {
+      "symbol": "TRENT",
+      "reason": "SOLD: going nowhere",
+      "placed_date": "2026-12-07"
+    }
+  ]
 }

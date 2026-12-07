@@ -142,11 +142,42 @@ def fill_pending(pf: dict, events: list) -> None:
     pf["pending_orders"] = keep
 
 
+def fill_exits(pf: dict, events: list) -> None:
+    """
+    Planned sells (pf["pending_exits"]) close the position at the open of the first session after they
+    were placed, at the real opening price. Used to free capital from trades that are going nowhere.
+    """
+    pending = pf.get("pending_exits", [])
+    if not pending:
+        return
+    by_sym = {p["symbol"]: p for p in pf["open_positions"]}
+    todo = [o for o in pending if o["symbol"] in by_sym]
+    if not todo:
+        pf["pending_exits"] = []
+        return
+    start = min(datetime.fromisoformat(o["placed_date"]).date() for o in todo)
+    data = fetch_daily([by_sym[o["symbol"]]["yf_ticker"] for o in todo], start)
+    keep, sold = [], set()
+    for o in todo:
+        pos = by_sym[o["symbol"]]
+        df = data.get(pos["yf_ticker"])
+        bars = df[df.index > datetime.fromisoformat(o["placed_date"])] if df is not None else None
+        if bars is None or bars.empty:
+            keep.append(o)  # that session hasn't happened yet
+            continue
+        ts, bar = bars.index[0], bars.iloc[0]
+        close_position(pf, pos, float(bar["Open"]), o.get("reason", "SOLD"), ts.date().isoformat(), events)
+        sold.add(o["symbol"])
+    pf["open_positions"] = [p for p in pf["open_positions"] if p["symbol"] not in sold]
+    pf["pending_exits"] = keep
+
+
 def process(pf: dict, auto_trail: bool) -> tuple[list, list]:
     """Fill pending orders, then replay new candles for every open position. Returns (events, trail_suggestions)."""
     rules = pf["meta"]["rules"]
     be_trigger = 1 + rules["breakeven_trigger_pct"] / 100
     entry_events: list = []
+    fill_exits(pf, entry_events)
     fill_pending(pf, entry_events)
     opens = pf["open_positions"]
     if not opens:
@@ -280,6 +311,8 @@ def summary(pf: dict) -> str:
     lines.append(f" Net profit       : {acct - deployed:>+11,.2f}  ({(acct / deployed - 1) * 100 if deployed else 0:+.2f}%)")
     if n_closed:
         lines.append(f" Closed win rate  : {wins}/{n_closed}")
+    for o in pf.get("pending_exits", []):
+        lines.append(f" Selling          : {o['symbol']} at next open ({o.get('reason', '')})")
     for o in pf.get("pending_orders", []):
         lines.append(f" Pending          : {o['symbol']} at next open (planned {o['buy_around']:,.2f}, "
                      f"skip if > +{o.get('max_gap_pct', 2.0):g}%)")

@@ -24,7 +24,7 @@ def make_pos(sym):
             "last_processed_date": "2026-12-04"}
 def scenario(sym, rows, auto=False):
     pf = copy.deepcopy(base)
-    pf["closed_positions"] = []
+    pf["closed_positions"] = []; pf["pending_exits"] = []; pf["pending_orders"] = []
     pf["open_positions"] = [make_pos(sym)]
     pos = pf["open_positions"][0]
     h = [(d, pos["last_price"],pos["last_price"],pos["last_price"],pos["last_price"]) for d,*_ in hist]
@@ -54,7 +54,7 @@ U.fetch_daily = lambda t,s: {"DLF.NS": bars([("2026-12-07",800,805,790,801)])}
 ev2,_ = U.process(pf, False); print("PASS" if not ev2 and pf["open_positions"][0]["last_processed_date"]=="2026-12-07" else "FAIL", "rerun same day is a no-op")
 # pending orders: fill at the next open, skip gaps > 2% or opens at/below the stop
 def pend(rows):
-    pf = copy.deepcopy(base); pf["open_positions"] = []; pf["closed_positions"] = []
+    pf = copy.deepcopy(base); pf["open_positions"] = []; pf["closed_positions"] = []; pf["pending_exits"] = []
     pf["pending_orders"] = [{"symbol": "PWL", "yf_ticker": "PWL.NS", "buy_around": 139.08, "stop_loss": 127.59,
                              "target": 159.94, "placed_date": "2026-12-04", "max_gap_pct": 2.0}]
     U.fetch_daily = lambda t, s: {tk: bars(rows) for tk in t}
@@ -73,6 +73,23 @@ for name, rows, check in [
      lambda pf, m: pf["pending_orders"] and not pf["open_positions"]),
 ]:
     pf, msgs = pend(rows)
+    passed = bool(check(pf, msgs)); ok &= passed
+    print(("PASS" if passed else "FAIL"), name, "->", msgs or "(no events)")
+# planned sells: close at the next open, whatever the stop or target do later that day
+def sell(rows):
+    pf = copy.deepcopy(base); pf["closed_positions"] = []; pf["pending_orders"] = []
+    pf["open_positions"] = [make_pos("DLF")]
+    pf["pending_exits"] = [{"symbol": "DLF", "reason": "SOLD: not breaking out", "placed_date": "2026-12-04"}]
+    U.fetch_daily = lambda t, s: {tk: bars(hist + rows) for tk in t}
+    ev, _ = U.process(pf, False)
+    return pf, " | ".join(m for _, _, m in ev)
+for name, rows, check in [
+    ("planned sell fills at next open", [("2026-12-07", 790, 900, 700, 800)],
+     lambda pf, m: not pf["open_positions"] and pf["closed_positions"][0]["exit_price"] == 790 and not pf["pending_exits"]),
+    ("planned sell waits for the session", [],
+     lambda pf, m: pf["open_positions"] and pf["pending_exits"]),
+]:
+    pf, msgs = sell(rows)
     passed = bool(check(pf, msgs)); ok &= passed
     print(("PASS" if passed else "FAIL"), name, "->", msgs or "(no events)")
 print("ALL OK" if ok else "SOME FAILED"); sys.exit(0 if ok else 1)
