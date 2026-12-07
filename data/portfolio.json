@@ -4,7 +4,7 @@
     "allocation_per_trade": 2000.0,
     "currency": "INR",
     "price_source": "yfinance (.NS)",
-    "last_updated": "2026-12-04",
+    "last_updated": "2026-12-07",
     "rules": {
       "breakeven_trigger_pct": 5.0,
       "target_band_pct": [
@@ -31,9 +31,9 @@
       "target": 815.0,
       "stop_type": "BREAKEVEN",
       "target_active": true,
-      "last_price": 769.0,
-      "last_price_date": "2026-12-04",
-      "last_processed_date": "2026-12-04",
+      "last_price": 798.8,
+      "last_price_date": "2026-12-07",
+      "last_processed_date": "2026-12-07",
       "notes": ""
     },
     {
@@ -47,9 +47,9 @@
       "target": 4420.0,
       "stop_type": "BREAKEVEN",
       "target_active": true,
-      "last_price": 4179.9,
-      "last_price_date": "2026-12-04",
-      "last_processed_date": "2026-12-04",
+      "last_price": 4337.0,
+      "last_price_date": "2026-12-07",
+      "last_processed_date": "2026-12-07",
       "notes": "SL moved to breakeven after crossing +5%."
     },
     {
@@ -63,9 +63,9 @@
       "target": 355.0,
       "stop_type": "FIXED",
       "target_active": true,
-      "last_price": 315.95,
-      "last_price_date": "2026-12-04",
-      "last_processed_date": "2026-12-04",
+      "last_price": 317.5,
+      "last_price_date": "2026-12-07",
+      "last_processed_date": "2026-12-07",
       "notes": ""
     },
     {
@@ -79,9 +79,9 @@
       "target": 618.0,
       "stop_type": "FIXED",
       "target_active": true,
-      "last_price": 554.7,
-      "last_price_date": "2026-12-04",
-      "last_processed_date": "2026-12-04",
+      "last_price": 542.4,
+      "last_price_date": "2026-12-07",
+      "last_processed_date": "2026-12-07",
       "notes": ""
     },
     {
@@ -95,9 +95,9 @@
       "target": 1690.0,
       "stop_type": "FIXED",
       "target_active": true,
-      "last_price": 1505.0,
-      "last_price_date": "2026-12-04",
-      "last_processed_date": "2026-12-04",
+      "last_price": 1545.0,
+      "last_price_date": "2026-12-07",
+      "last_processed_date": "2026-12-07",
       "notes": "Pearl Global Industries (handoff called it PEARLGLOBAL; NSE symbol is PGIL)."
     },
     {
@@ -111,9 +111,9 @@
       "target": 880.0,
       "stop_type": "FIXED",
       "target_active": true,
-      "last_price": 799.0,
-      "last_price_date": "2026-12-04",
-      "last_processed_date": "2026-12-04",
+      "last_price": 786.0,
+      "last_price_date": "2026-12-07",
+      "last_processed_date": "2026-12-07",
       "notes": ""
     },
     {
@@ -127,9 +127,9 @@
       "target": 10150.0,
       "stop_type": "FIXED",
       "target_active": true,
-      "last_price": 9281.0,
-      "last_price_date": "2026-12-04",
-      "last_processed_date": "2026-12-04",
+      "last_price": 9348.0,
+      "last_price_date": "2026-12-07",
+      "last_processed_date": "2026-12-07",
       "notes": ""
     },
     {
@@ -143,9 +143,9 @@
       "target": 8990.0,
       "stop_type": "FIXED",
       "target_active": true,
-      "last_price": 8100.0,
-      "last_price_date": "2026-12-04",
-      "last_processed_date": "2026-12-04",
+      "last_price": 8110.0,
+      "last_price_date": "2026-12-07",
+      "last_processed_date": "2026-12-07",
       "notes": ""
     },
     {
@@ -159,9 +159,9 @@
       "target": 450.62,
       "stop_type": "BREAKEVEN",
       "target_active": true,
-      "last_price": 420.55,
-      "last_price_date": "2026-12-04",
-      "last_processed_date": "2026-12-04",
+      "last_price": 420.9,
+      "last_price_date": "2026-12-07",
+      "last_processed_date": "2026-12-07",
       "notes": "Re-entered at real Nov 23 open (sheet's 312 was not a real market price); stop/target keep the sheet's original % plan."
     },
     {
@@ -175,9 +175,9 @@
       "target": 2049.12,
       "stop_type": "FIXED",
       "target_active": true,
-      "last_price": 1872.4,
-      "last_price_date": "2026-12-04",
-      "last_processed_date": "2026-12-04",
+      "last_price": 1915.0,
+      "last_price_date": "2026-12-07",
+      "last_processed_date": "2026-12-07",
       "notes": "Re-entered at real Nov 23 open (sheet's 1810 was not a real market price); stop/target keep the sheet's original % plan."
     },
     {
@@ -191,10 +191,78 @@
       "target": 3605.3,
       "stop_type": "BREAKEVEN",
       "target_active": true,
-      "last_price": 3354.3,
-      "last_price_date": "2026-12-04",
-      "last_processed_date": "2026-12-04",
+      "last_price": 3321.1,
+      "last_price_date": "2026-12-07",
+      "last_processed_date": "2026-12-07",
       "notes": "Re-entered at real Nov 23 open (sheet's 6420 was not a real market price); stop/target keep the sheet's original % plan."
+    },
+    {
+      "symbol": "MEESHO",
+      "yf_ticker": "MEESHO.NS",
+      "entry_price": 267.55,
+      "entry_date": "2026-12-07",
+      "qty": 7.4752,
+      "invested": 2000.0,
+      "stop_loss": 246.31,
+      "target": 309.01,
+      "stop_type": "FIXED",
+      "target_active": true,
+      "setup": "52-Week High Breakout - Breaking out now",
+      "last_price": 268.65,
+      "last_price_date": "2026-12-07",
+      "last_processed_date": "2026-12-07",
+      "notes": ""
+    },
+    {
+      "symbol": "PETRONET",
+      "yf_ticker": "PETRONET.NS",
+      "entry_price": 343.0,
+      "entry_date": "2026-12-07",
+      "qty": 5.8309,
+      "invested": 2000.0,
+      "stop_loss": 318.09,
+      "target": 396.75,
+      "stop_type": "FIXED",
+      "target_active": true,
+      "setup": "52-Week High Breakout - Breaking out now",
+      "last_price": 336.9,
+      "last_price_date": "2026-12-07",
+      "last_processed_date": "2026-12-07",
+      "notes": ""
+    },
+    {
+      "symbol": "PWL",
+      "yf_ticker": "PWL.NS",
+      "entry_price": 138.84,
+      "entry_date": "2026-12-07",
+      "qty": 14.4051,
+      "invested": 2000.0,
+      "stop_loss": 127.59,
+      "target": 159.94,
+      "stop_type": "FIXED",
+      "target_active": true,
+      "setup": "Symmetrical Triangle - Breaking out now",
+      "last_price": 138.29,
+      "last_price_date": "2026-12-07",
+      "last_processed_date": "2026-12-07",
+      "notes": ""
+    },
+    {
+      "symbol": "KPIL",
+      "yf_ticker": "KPIL.NS",
+      "entry_price": 1311.1,
+      "entry_date": "2026-12-07",
+      "qty": 1.5254,
+      "invested": 2000.0,
+      "stop_loss": 1254.56,
+      "target": 1487.29,
+      "stop_type": "FIXED",
+      "target_active": true,
+      "setup": "Ascending Triangle - Buying at support",
+      "last_price": 1327.5,
+      "last_price_date": "2026-12-07",
+      "last_processed_date": "2026-12-07",
+      "notes": ""
     }
   ],
   "closed_positions": [
@@ -292,48 +360,27 @@
       "date": "2026-12-06",
       "event": "ORDERS",
       "detail": "Pending at Mon Dec 7 open: MEESHO, PETRONET, PWL, KPIL (skip if open > +2% over plan)."
+    },
+    {
+      "date": "2026-12-07",
+      "event": "ENTRY",
+      "detail": "MEESHO: bought at the open, 267.55 (stop 246.31, target 309.01)"
+    },
+    {
+      "date": "2026-12-07",
+      "event": "ENTRY",
+      "detail": "PETRONET: bought at the open, 343.00 (stop 318.09, target 396.75)"
+    },
+    {
+      "date": "2026-12-07",
+      "event": "ENTRY",
+      "detail": "PWL: bought at the open, 138.84 (stop 127.59, target 159.94)"
+    },
+    {
+      "date": "2026-12-07",
+      "event": "ENTRY",
+      "detail": "KPIL: bought at the open, 1,311.10 (stop 1,254.56, target 1,487.29)"
     }
   ],
-  "pending_orders": [
-    {
-      "symbol": "MEESHO",
-      "yf_ticker": "MEESHO.NS",
-      "buy_around": 268.7,
-      "stop_loss": 246.31,
-      "target": 309.01,
-      "setup": "52-Week High Breakout - Breaking out now",
-      "placed_date": "2026-12-04",
-      "max_gap_pct": 2.0
-    },
-    {
-      "symbol": "PETRONET",
-      "yf_ticker": "PETRONET.NS",
-      "buy_around": 345.0,
-      "stop_loss": 318.09,
-      "target": 396.75,
-      "setup": "52-Week High Breakout - Breaking out now",
-      "placed_date": "2026-12-04",
-      "max_gap_pct": 2.0
-    },
-    {
-      "symbol": "PWL",
-      "yf_ticker": "PWL.NS",
-      "buy_around": 139.08,
-      "stop_loss": 127.59,
-      "target": 159.94,
-      "setup": "Symmetrical Triangle - Breaking out now",
-      "placed_date": "2026-12-04",
-      "max_gap_pct": 2.0
-    },
-    {
-      "symbol": "KPIL",
-      "yf_ticker": "KPIL.NS",
-      "buy_around": 1313.3,
-      "stop_loss": 1254.56,
-      "target": 1487.29,
-      "setup": "Ascending Triangle - Buying at support",
-      "placed_date": "2026-12-04",
-      "max_gap_pct": 2.0
-    }
-  ]
+  "pending_orders": []
 }
