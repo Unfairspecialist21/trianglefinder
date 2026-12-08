@@ -474,5 +474,11 @@
     }
   ],
   "pending_orders": [],
-  "pending_exits": []
+  "pending_exits": [
+    {
+      "symbol": "SHADOWFAX",
+      "reason": "SOLD: going nowhere",
+      "placed_date": "2026-12-08"
+    }
+  ]
 }
