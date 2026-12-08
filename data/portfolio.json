@@ -4,7 +4,7 @@
     "allocation_per_trade": 2000.0,
     "currency": "INR",
     "price_source": "yfinance (.NS)",
-    "last_updated": "2026-12-07",
+    "last_updated": "2026-12-08",
     "rules": {
       "breakeven_trigger_pct": 5.0,
       "target_band_pct": [
@@ -31,9 +31,9 @@
       "target": 815.0,
       "stop_type": "BREAKEVEN",
       "target_active": true,
-      "last_price": 798.8,
-      "last_price_date": "2026-12-07",
-      "last_processed_date": "2026-12-07",
+      "last_price": 789.85,
+      "last_price_date": "2026-12-08",
+      "last_processed_date": "2026-12-08",
       "notes": ""
     },
     {
@@ -47,9 +47,9 @@
       "target": 4420.0,
       "stop_type": "BREAKEVEN",
       "target_active": true,
-      "last_price": 4337.0,
-      "last_price_date": "2026-12-07",
-      "last_processed_date": "2026-12-07",
+      "last_price": 4295.2,
+      "last_price_date": "2026-12-08",
+      "last_processed_date": "2026-12-08",
       "notes": "SL moved to breakeven after crossing +5%."
     },
     {
@@ -63,25 +63,9 @@
       "target": 355.0,
       "stop_type": "FIXED",
       "target_active": true,
-      "last_price": 317.5,
-      "last_price_date": "2026-12-07",
-      "last_processed_date": "2026-12-07",
-      "notes": ""
-    },
-    {
-      "symbol": "HONASA",
-      "yf_ticker": "HONASA.NS",
-      "entry_price": 540.0,
-      "entry_date": null,
-      "qty": 3.7037,
-      "invested": 2000.0,
-      "stop_loss": 502.0,
-      "target": 618.0,
-      "stop_type": "FIXED",
-      "target_active": true,
-      "last_price": 542.4,
-      "last_price_date": "2026-12-07",
-      "last_processed_date": "2026-12-07",
+      "last_price": 309.5,
+      "last_price_date": "2026-12-08",
+      "last_processed_date": "2026-12-08",
       "notes": ""
     },
     {
@@ -95,106 +79,10 @@
       "target": 1690.0,
       "stop_type": "FIXED",
       "target_active": true,
-      "last_price": 1545.0,
-      "last_price_date": "2026-12-07",
-      "last_processed_date": "2026-12-07",
+      "last_price": 1533.5,
+      "last_price_date": "2026-12-08",
+      "last_processed_date": "2026-12-08",
       "notes": "Pearl Global Industries (handoff called it PEARLGLOBAL; NSE symbol is PGIL)."
-    },
-    {
-      "symbol": "DLF",
-      "yf_ticker": "DLF.NS",
-      "entry_price": 795.0,
-      "entry_date": null,
-      "qty": 2.5157,
-      "invested": 2000.0,
-      "stop_loss": 752.0,
-      "target": 880.0,
-      "stop_type": "FIXED",
-      "target_active": true,
-      "last_price": 786.0,
-      "last_price_date": "2026-12-07",
-      "last_processed_date": "2026-12-07",
-      "notes": ""
-    },
-    {
-      "symbol": "APOLLOHOSP",
-      "yf_ticker": "APOLLOHOSP.NS",
-      "entry_price": 9260.0,
-      "entry_date": null,
-      "qty": 0.216,
-      "invested": 2000.0,
-      "stop_loss": 8820.0,
-      "target": 10150.0,
-      "stop_type": "FIXED",
-      "target_active": true,
-      "last_price": 9348.0,
-      "last_price_date": "2026-12-07",
-      "last_processed_date": "2026-12-07",
-      "notes": ""
-    },
-    {
-      "symbol": "EICHERMOT",
-      "yf_ticker": "EICHERMOT.NS",
-      "entry_price": 8175.0,
-      "entry_date": null,
-      "qty": 0.2446,
-      "invested": 2000.0,
-      "stop_loss": 7760.0,
-      "target": 8990.0,
-      "stop_type": "FIXED",
-      "target_active": true,
-      "last_price": 8110.0,
-      "last_price_date": "2026-12-07",
-      "last_processed_date": "2026-12-07",
-      "notes": ""
-    },
-    {
-      "symbol": "BEL",
-      "yf_ticker": "BEL.NS",
-      "entry_price": 404.0,
-      "entry_date": "2026-11-23",
-      "qty": 4.9505,
-      "invested": 2000.0,
-      "stop_loss": 404.0,
-      "target": 450.62,
-      "stop_type": "BREAKEVEN",
-      "target_active": true,
-      "last_price": 420.9,
-      "last_price_date": "2026-12-07",
-      "last_processed_date": "2026-12-07",
-      "notes": "Re-entered at real Nov 23 open (sheet's 312 was not a real market price); stop/target keep the sheet's original % plan."
-    },
-    {
-      "symbol": "SUNPHARMA",
-      "yf_ticker": "SUNPHARMA.NS",
-      "entry_price": 1892.3,
-      "entry_date": "2026-11-23",
-      "qty": 1.0569,
-      "invested": 2000.0,
-      "stop_loss": 1824.34,
-      "target": 2049.12,
-      "stop_type": "FIXED",
-      "target_active": true,
-      "last_price": 1915.0,
-      "last_price_date": "2026-12-07",
-      "last_processed_date": "2026-12-07",
-      "notes": "Re-entered at real Nov 23 open (sheet's 1810 was not a real market price); stop/target keep the sheet's original % plan."
-    },
-    {
-      "symbol": "TRENT",
-      "yf_ticker": "TRENT.NS",
-      "entry_price": 3260.0,
-      "entry_date": "2026-11-23",
-      "qty": 0.6135,
-      "invested": 2000.0,
-      "stop_loss": 3260.0,
-      "target": 3605.3,
-      "stop_type": "BREAKEVEN",
-      "target_active": true,
-      "last_price": 3321.1,
-      "last_price_date": "2026-12-07",
-      "last_processed_date": "2026-12-07",
-      "notes": "Re-entered at real Nov 23 open (sheet's 6420 was not a real market price); stop/target keep the sheet's original % plan."
     },
     {
       "symbol": "MEESHO",
@@ -208,9 +96,9 @@
       "stop_type": "FIXED",
       "target_active": true,
       "setup": "52-Week High Breakout - Breaking out now",
-      "last_price": 268.65,
-      "last_price_date": "2026-12-07",
-      "last_processed_date": "2026-12-07",
+      "last_price": 274.75,
+      "last_price_date": "2026-12-08",
+      "last_processed_date": "2026-12-08",
       "notes": ""
     },
     {
@@ -225,9 +113,9 @@
       "stop_type": "FIXED",
       "target_active": true,
       "setup": "52-Week High Breakout - Breaking out now",
-      "last_price": 336.9,
-      "last_price_date": "2026-12-07",
-      "last_processed_date": "2026-12-07",
+      "last_price": 339.6,
+      "last_price_date": "2026-12-08",
+      "last_processed_date": "2026-12-08",
       "notes": ""
     },
     {
@@ -242,9 +130,9 @@
       "stop_type": "FIXED",
       "target_active": true,
       "setup": "Symmetrical Triangle - Breaking out now",
-      "last_price": 138.29,
-      "last_price_date": "2026-12-07",
-      "last_processed_date": "2026-12-07",
+      "last_price": 137.92,
+      "last_price_date": "2026-12-08",
+      "last_processed_date": "2026-12-08",
       "notes": ""
     },
     {
@@ -259,9 +147,43 @@
       "stop_type": "FIXED",
       "target_active": true,
       "setup": "Ascending Triangle - Buying at support",
-      "last_price": 1327.5,
-      "last_price_date": "2026-12-07",
-      "last_processed_date": "2026-12-07",
+      "last_price": 1323.4,
+      "last_price_date": "2026-12-08",
+      "last_processed_date": "2026-12-08",
+      "notes": ""
+    },
+    {
+      "symbol": "SUNTV",
+      "yf_ticker": "SUNTV.NS",
+      "entry_price": 657.55,
+      "entry_date": "2026-12-08",
+      "qty": 3.0416,
+      "invested": 2000.0,
+      "stop_loss": 616.5,
+      "target": 756.93,
+      "stop_type": "FIXED",
+      "target_active": true,
+      "setup": "Symmetrical Triangle (weekly chart) - Breaking out now",
+      "last_price": 635.25,
+      "last_price_date": "2026-12-08",
+      "last_processed_date": "2026-12-08",
+      "notes": ""
+    },
+    {
+      "symbol": "BANKINDIA",
+      "yf_ticker": "BANKINDIA.NS",
+      "entry_price": 175.51,
+      "entry_date": "2026-12-08",
+      "qty": 11.3954,
+      "invested": 2000.0,
+      "stop_loss": 159.02,
+      "target": 201.58,
+      "stop_type": "FIXED",
+      "target_active": true,
+      "setup": "52-Week High Breakout - Breaking out now",
+      "last_price": 176.07,
+      "last_price_date": "2026-12-08",
+      "last_processed_date": "2026-12-08",
       "notes": ""
     }
   ],
@@ -333,6 +255,110 @@
       "realized_pnl": -81.57,
       "realized_pnl_pct": -4.08,
       "notes": "Re-entered at real Nov 23 open (sheet's 2940 was not a real market price); stop/target keep the sheet's original % plan."
+    },
+    {
+      "symbol": "HONASA",
+      "yf_ticker": "HONASA.NS",
+      "entry_price": 540.0,
+      "exit_price": 542.1,
+      "exit_reason": "SOLD: going nowhere",
+      "exit_date": "2026-12-08",
+      "qty": 3.7037,
+      "invested": 2000.0,
+      "cash_returned": 2007.78,
+      "realized_pnl": 7.78,
+      "realized_pnl_pct": 0.39
+    },
+    {
+      "symbol": "DLF",
+      "yf_ticker": "DLF.NS",
+      "entry_price": 795.0,
+      "exit_price": 784.0,
+      "exit_reason": "SOLD: going nowhere",
+      "exit_date": "2026-12-08",
+      "qty": 2.5157,
+      "invested": 2000.0,
+      "cash_returned": 1972.31,
+      "realized_pnl": -27.69,
+      "realized_pnl_pct": -1.38
+    },
+    {
+      "symbol": "APOLLOHOSP",
+      "yf_ticker": "APOLLOHOSP.NS",
+      "entry_price": 9260.0,
+      "exit_price": 9341.0,
+      "exit_reason": "SOLD: going nowhere",
+      "exit_date": "2026-12-08",
+      "qty": 0.216,
+      "invested": 2000.0,
+      "cash_returned": 2017.66,
+      "realized_pnl": 17.66,
+      "realized_pnl_pct": 0.87
+    },
+    {
+      "symbol": "EICHERMOT",
+      "yf_ticker": "EICHERMOT.NS",
+      "entry_price": 8175.0,
+      "exit_price": 8180.0,
+      "exit_reason": "SOLD: going nowhere",
+      "exit_date": "2026-12-08",
+      "qty": 0.2446,
+      "invested": 2000.0,
+      "cash_returned": 2000.83,
+      "realized_pnl": 0.83,
+      "realized_pnl_pct": 0.06
+    },
+    {
+      "symbol": "SUNPHARMA",
+      "yf_ticker": "SUNPHARMA.NS",
+      "entry_price": 1892.3,
+      "exit_price": 1915.1,
+      "exit_reason": "SOLD: going nowhere",
+      "exit_date": "2026-12-08",
+      "qty": 1.0569,
+      "invested": 2000.0,
+      "cash_returned": 2024.07,
+      "realized_pnl": 24.07,
+      "realized_pnl_pct": 1.2
+    },
+    {
+      "symbol": "TRENT",
+      "yf_ticker": "TRENT.NS",
+      "entry_price": 3260.0,
+      "exit_price": 3323.7,
+      "exit_reason": "SOLD: going nowhere",
+      "exit_date": "2026-12-08",
+      "qty": 0.6135,
+      "invested": 2000.0,
+      "cash_returned": 2039.09,
+      "realized_pnl": 39.09,
+      "realized_pnl_pct": 1.95
+    },
+    {
+      "symbol": "BEL",
+      "yf_ticker": "BEL.NS",
+      "entry_price": 404.0,
+      "exit_price": 404.0,
+      "exit_reason": "STOP",
+      "exit_date": "2026-12-08",
+      "qty": 4.9505,
+      "invested": 2000.0,
+      "cash_returned": 2000.0,
+      "realized_pnl": 0.0,
+      "realized_pnl_pct": 0.0
+    },
+    {
+      "symbol": "OPTIEMUS",
+      "yf_ticker": "OPTIEMUS.NS",
+      "entry_price": 784.0,
+      "exit_price": 760.48,
+      "exit_reason": "STOP",
+      "exit_date": "2026-12-08",
+      "qty": 2.551,
+      "invested": 2000.0,
+      "cash_returned": 1939.98,
+      "realized_pnl": -60.02,
+      "realized_pnl_pct": -3.0
     }
   ],
   "log": [
@@ -390,70 +416,63 @@
       "date": "2026-12-07",
       "event": "CLEANUP",
       "detail": "Sell at Tue Dec 8 open (held 10+ sessions, up <3%, not breaking out): HONASA, DLF, APOLLOHOSP, EICHERMOT, SUNPHARMA, TRENT."
+    },
+    {
+      "date": "2026-12-08",
+      "event": "EXIT",
+      "detail": "HONASA: SOLD: going nowhere at 542.10 (+7.78 / +0.39%)"
+    },
+    {
+      "date": "2026-12-08",
+      "event": "EXIT",
+      "detail": "DLF: SOLD: going nowhere at 784.00 (-27.69 / -1.38%)"
+    },
+    {
+      "date": "2026-12-08",
+      "event": "EXIT",
+      "detail": "APOLLOHOSP: SOLD: going nowhere at 9,341.00 (+17.66 / +0.87%)"
+    },
+    {
+      "date": "2026-12-08",
+      "event": "EXIT",
+      "detail": "EICHERMOT: SOLD: going nowhere at 8,180.00 (+0.83 / +0.06%)"
+    },
+    {
+      "date": "2026-12-08",
+      "event": "EXIT",
+      "detail": "SUNPHARMA: SOLD: going nowhere at 1,915.10 (+24.07 / +1.20%)"
+    },
+    {
+      "date": "2026-12-08",
+      "event": "EXIT",
+      "detail": "TRENT: SOLD: going nowhere at 3,323.70 (+39.09 / +1.95%)"
+    },
+    {
+      "date": "2026-12-08",
+      "event": "ENTRY",
+      "detail": "SUNTV: bought at the open, 657.55 (stop 616.50, target 756.93)"
+    },
+    {
+      "date": "2026-12-08",
+      "event": "ENTRY",
+      "detail": "BANKINDIA: bought at the open, 175.51 (stop 159.02, target 201.58)"
+    },
+    {
+      "date": "2026-12-08",
+      "event": "ENTRY",
+      "detail": "OPTIEMUS: bought at the open, 784.00 (stop 760.48, target 825.50)"
+    },
+    {
+      "date": "2026-12-08",
+      "event": "EXIT",
+      "detail": "BEL: STOP at 404.00 (+0.00 / +0.00%)"
+    },
+    {
+      "date": "2026-12-08",
+      "event": "EXIT",
+      "detail": "OPTIEMUS: STOP at 760.48 (-60.02 / -3.00%)"
     }
   ],
-  "pending_orders": [
-    {
-      "symbol": "SUNTV",
-      "yf_ticker": "SUNTV.NS",
-      "buy_around": 658.2,
-      "stop_loss": 616.5,
-      "target": 756.93,
-      "setup": "Symmetrical Triangle (weekly chart) - Breaking out now",
-      "placed_date": "2026-12-07",
-      "max_gap_pct": 2.0
-    },
-    {
-      "symbol": "BANKINDIA",
-      "yf_ticker": "BANKINDIA.NS",
-      "buy_around": 175.29,
-      "stop_loss": 159.02,
-      "target": 201.58,
-      "setup": "52-Week High Breakout - Breaking out now",
-      "placed_date": "2026-12-07",
-      "max_gap_pct": 2.0
-    },
-    {
-      "symbol": "OPTIEMUS",
-      "yf_ticker": "OPTIEMUS.NS",
-      "buy_around": 782.25,
-      "stop_loss": 760.48,
-      "target": 825.5,
-      "setup": "Ascending Triangle - Buying at support",
-      "placed_date": "2026-12-07",
-      "max_gap_pct": 2.0
-    }
-  ],
-  "pending_exits": [
-    {
-      "symbol": "HONASA",
-      "reason": "SOLD: going nowhere",
-      "placed_date": "2026-12-07"
-    },
-    {
-      "symbol": "DLF",
-      "reason": "SOLD: going nowhere",
-      "placed_date": "2026-12-07"
-    },
-    {
-      "symbol": "APOLLOHOSP",
-      "reason": "SOLD: going nowhere",
-      "placed_date": "2026-12-07"
-    },
-    {
-      "symbol": "EICHERMOT",
-      "reason": "SOLD: going nowhere",
-      "placed_date": "2026-12-07"
-    },
-    {
-      "symbol": "SUNPHARMA",
-      "reason": "SOLD: going nowhere",
-      "placed_date": "2026-12-07"
-    },
-    {
-      "symbol": "TRENT",
-      "reason": "SOLD: going nowhere",
-      "placed_date": "2026-12-07"
-    }
-  ]
+  "pending_orders": [],
+  "pending_exits": []
 }
