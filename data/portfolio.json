@@ -4,7 +4,7 @@
     "allocation_per_trade": 2000.0,
     "currency": "INR",
     "price_source": "yfinance (.NS)",
-    "last_updated": "2026-12-08",
+    "last_updated": "2026-12-09",
     "rules": {
       "breakeven_trigger_pct": 5.0,
       "target_band_pct": [
@@ -31,9 +31,9 @@
       "target": 815.0,
       "stop_type": "BREAKEVEN",
       "target_active": true,
-      "last_price": 789.85,
-      "last_price_date": "2026-12-08",
-      "last_processed_date": "2026-12-08",
+      "last_price": 780.75,
+      "last_price_date": "2026-12-09",
+      "last_processed_date": "2026-12-09",
       "notes": ""
     },
     {
@@ -47,26 +47,10 @@
       "target": 4420.0,
       "stop_type": "BREAKEVEN",
       "target_active": true,
-      "last_price": 4295.2,
-      "last_price_date": "2026-12-08",
-      "last_processed_date": "2026-12-08",
+      "last_price": 4350.0,
+      "last_price_date": "2026-12-09",
+      "last_processed_date": "2026-12-09",
       "notes": "SL moved to breakeven after crossing +5%."
-    },
-    {
-      "symbol": "SHADOWFAX",
-      "yf_ticker": "SHADOWFAX.NS",
-      "entry_price": 307.0,
-      "entry_date": null,
-      "qty": 6.5147,
-      "invested": 2000.0,
-      "stop_loss": 284.0,
-      "target": 355.0,
-      "stop_type": "FIXED",
-      "target_active": true,
-      "last_price": 309.5,
-      "last_price_date": "2026-12-08",
-      "last_processed_date": "2026-12-08",
-      "notes": ""
     },
     {
       "symbol": "PGIL",
@@ -79,9 +63,9 @@
       "target": 1690.0,
       "stop_type": "FIXED",
       "target_active": true,
-      "last_price": 1533.5,
-      "last_price_date": "2026-12-08",
-      "last_processed_date": "2026-12-08",
+      "last_price": 1539.3,
+      "last_price_date": "2026-12-09",
+      "last_processed_date": "2026-12-09",
       "notes": "Pearl Global Industries (handoff called it PEARLGLOBAL; NSE symbol is PGIL)."
     },
     {
@@ -96,9 +80,9 @@
       "stop_type": "FIXED",
       "target_active": true,
       "setup": "52-Week High Breakout - Breaking out now",
-      "last_price": 274.75,
-      "last_price_date": "2026-12-08",
-      "last_processed_date": "2026-12-08",
+      "last_price": 274.15,
+      "last_price_date": "2026-12-09",
+      "last_processed_date": "2026-12-09",
       "notes": ""
     },
     {
@@ -113,9 +97,9 @@
       "stop_type": "FIXED",
       "target_active": true,
       "setup": "52-Week High Breakout - Breaking out now",
-      "last_price": 339.6,
-      "last_price_date": "2026-12-08",
-      "last_processed_date": "2026-12-08",
+      "last_price": 346.65,
+      "last_price_date": "2026-12-09",
+      "last_processed_date": "2026-12-09",
       "notes": ""
     },
     {
@@ -125,14 +109,14 @@
       "entry_date": "2026-12-07",
       "qty": 14.4051,
       "invested": 2000.0,
-      "stop_loss": 127.59,
+      "stop_loss": 138.84,
       "target": 159.94,
-      "stop_type": "FIXED",
+      "stop_type": "BREAKEVEN",
       "target_active": true,
       "setup": "Symmetrical Triangle - Breaking out now",
-      "last_price": 137.92,
-      "last_price_date": "2026-12-08",
-      "last_processed_date": "2026-12-08",
+      "last_price": 147.16,
+      "last_price_date": "2026-12-09",
+      "last_processed_date": "2026-12-09",
       "notes": ""
     },
     {
@@ -147,9 +131,9 @@
       "stop_type": "FIXED",
       "target_active": true,
       "setup": "Ascending Triangle - Buying at support",
-      "last_price": 1323.4,
-      "last_price_date": "2026-12-08",
-      "last_processed_date": "2026-12-08",
+      "last_price": 1321.7,
+      "last_price_date": "2026-12-09",
+      "last_processed_date": "2026-12-09",
       "notes": ""
     },
     {
@@ -164,9 +148,9 @@
       "stop_type": "FIXED",
       "target_active": true,
       "setup": "Symmetrical Triangle (weekly chart) - Breaking out now",
-      "last_price": 635.25,
-      "last_price_date": "2026-12-08",
-      "last_processed_date": "2026-12-08",
+      "last_price": 641.85,
+      "last_price_date": "2026-12-09",
+      "last_processed_date": "2026-12-09",
       "notes": ""
     },
     {
@@ -181,9 +165,9 @@
       "stop_type": "FIXED",
       "target_active": true,
       "setup": "52-Week High Breakout - Breaking out now",
-      "last_price": 176.07,
-      "last_price_date": "2026-12-08",
-      "last_processed_date": "2026-12-08",
+      "last_price": 181.57,
+      "last_price_date": "2026-12-09",
+      "last_processed_date": "2026-12-09",
       "notes": ""
     }
   ],
@@ -359,6 +343,19 @@
       "cash_returned": 1939.98,
       "realized_pnl": -60.02,
       "realized_pnl_pct": -3.0
+    },
+    {
+      "symbol": "SHADOWFAX",
+      "yf_ticker": "SHADOWFAX.NS",
+      "entry_price": 307.0,
+      "exit_price": 309.5,
+      "exit_reason": "SOLD: going nowhere",
+      "exit_date": "2026-12-09",
+      "qty": 6.5147,
+      "invested": 2000.0,
+      "cash_returned": 2016.3,
+      "realized_pnl": 16.3,
+      "realized_pnl_pct": 0.81
     }
   ],
   "log": [
@@ -471,14 +468,18 @@
       "date": "2026-12-08",
       "event": "EXIT",
       "detail": "OPTIEMUS: STOP at 760.48 (-60.02 / -3.00%)"
+    },
+    {
+      "date": "2026-12-09",
+      "event": "EXIT",
+      "detail": "SHADOWFAX: SOLD: going nowhere at 309.50 (+16.30 / +0.81%)"
+    },
+    {
+      "date": "2026-12-09",
+      "event": "STOP_RAISED",
+      "detail": "PWL: stop 127.59 -> 138.84 (crossed +5%: moved to breakeven)"
     }
   ],
   "pending_orders": [],
-  "pending_exits": [
-    {
-      "symbol": "SHADOWFAX",
-      "reason": "SOLD: going nowhere",
-      "placed_date": "2026-12-08"
-    }
-  ]
+  "pending_exits": []
 }
