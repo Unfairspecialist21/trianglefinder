@@ -4,7 +4,7 @@
     "allocation_per_trade": 2000.0,
     "currency": "INR",
     "price_source": "yfinance (.NS)",
-    "last_updated": "2026-12-09",
+    "last_updated": "2026-12-10",
     "rules": {
       "breakeven_trigger_pct": 5.0,
       "target_band_pct": [
@@ -31,9 +31,9 @@
       "target": 815.0,
       "stop_type": "BREAKEVEN",
       "target_active": true,
-      "last_price": 780.75,
-      "last_price_date": "2026-12-09",
-      "last_processed_date": "2026-12-09",
+      "last_price": 754.1,
+      "last_price_date": "2026-12-10",
+      "last_processed_date": "2026-12-10",
       "notes": ""
     },
     {
@@ -47,9 +47,9 @@
       "target": 4420.0,
       "stop_type": "BREAKEVEN",
       "target_active": true,
-      "last_price": 4350.0,
-      "last_price_date": "2026-12-09",
-      "last_processed_date": "2026-12-09",
+      "last_price": 4277.0,
+      "last_price_date": "2026-12-10",
+      "last_processed_date": "2026-12-10",
       "notes": "SL moved to breakeven after crossing +5%."
     },
     {
@@ -63,9 +63,9 @@
       "target": 1690.0,
       "stop_type": "FIXED",
       "target_active": true,
-      "last_price": 1539.3,
-      "last_price_date": "2026-12-09",
-      "last_processed_date": "2026-12-09",
+      "last_price": 1550.7,
+      "last_price_date": "2026-12-10",
+      "last_processed_date": "2026-12-10",
       "notes": "Pearl Global Industries (handoff called it PEARLGLOBAL; NSE symbol is PGIL)."
     },
     {
@@ -80,9 +80,9 @@
       "stop_type": "FIXED",
       "target_active": true,
       "setup": "52-Week High Breakout - Breaking out now",
-      "last_price": 274.15,
-      "last_price_date": "2026-12-09",
-      "last_processed_date": "2026-12-09",
+      "last_price": 264.75,
+      "last_price_date": "2026-12-10",
+      "last_processed_date": "2026-12-10",
       "notes": ""
     },
     {
@@ -97,9 +97,9 @@
       "stop_type": "FIXED",
       "target_active": true,
       "setup": "52-Week High Breakout - Breaking out now",
-      "last_price": 346.65,
-      "last_price_date": "2026-12-09",
-      "last_processed_date": "2026-12-09",
+      "last_price": 345.5,
+      "last_price_date": "2026-12-10",
+      "last_processed_date": "2026-12-10",
       "notes": ""
     },
     {
@@ -114,9 +114,9 @@
       "stop_type": "BREAKEVEN",
       "target_active": true,
       "setup": "Symmetrical Triangle - Breaking out now",
-      "last_price": 147.16,
-      "last_price_date": "2026-12-09",
-      "last_processed_date": "2026-12-09",
+      "last_price": 146.13,
+      "last_price_date": "2026-12-10",
+      "last_processed_date": "2026-12-10",
       "notes": ""
     },
     {
@@ -131,26 +131,9 @@
       "stop_type": "FIXED",
       "target_active": true,
       "setup": "Ascending Triangle - Buying at support",
-      "last_price": 1321.7,
-      "last_price_date": "2026-12-09",
-      "last_processed_date": "2026-12-09",
-      "notes": ""
-    },
-    {
-      "symbol": "SUNTV",
-      "yf_ticker": "SUNTV.NS",
-      "entry_price": 657.55,
-      "entry_date": "2026-12-08",
-      "qty": 3.0416,
-      "invested": 2000.0,
-      "stop_loss": 616.5,
-      "target": 756.93,
-      "stop_type": "FIXED",
-      "target_active": true,
-      "setup": "Symmetrical Triangle (weekly chart) - Breaking out now",
-      "last_price": 641.85,
-      "last_price_date": "2026-12-09",
-      "last_processed_date": "2026-12-09",
+      "last_price": 1319.9,
+      "last_price_date": "2026-12-10",
+      "last_processed_date": "2026-12-10",
       "notes": ""
     },
     {
@@ -165,9 +148,9 @@
       "stop_type": "FIXED",
       "target_active": true,
       "setup": "52-Week High Breakout - Breaking out now",
-      "last_price": 181.57,
-      "last_price_date": "2026-12-09",
-      "last_processed_date": "2026-12-09",
+      "last_price": 178.45,
+      "last_price_date": "2026-12-10",
+      "last_processed_date": "2026-12-10",
       "notes": ""
     }
   ],
@@ -356,6 +339,19 @@
       "cash_returned": 2016.3,
       "realized_pnl": 16.3,
       "realized_pnl_pct": 0.81
+    },
+    {
+      "symbol": "SUNTV",
+      "yf_ticker": "SUNTV.NS",
+      "entry_price": 657.55,
+      "exit_price": 616.5,
+      "exit_reason": "STOP",
+      "exit_date": "2026-12-10",
+      "qty": 3.0416,
+      "invested": 2000.0,
+      "cash_returned": 1875.15,
+      "realized_pnl": -124.85,
+      "realized_pnl_pct": -6.24
     }
   ],
   "log": [
@@ -478,6 +474,11 @@
       "date": "2026-12-09",
       "event": "STOP_RAISED",
       "detail": "PWL: stop 127.59 -> 138.84 (crossed +5%: moved to breakeven)"
+    },
+    {
+      "date": "2026-12-10",
+      "event": "EXIT",
+      "detail": "SUNTV: STOP at 616.50 (-124.85 / -6.24%)"
     }
   ],
   "pending_orders": [],
