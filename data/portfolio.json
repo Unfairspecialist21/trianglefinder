@@ -4,7 +4,7 @@
     "allocation_per_trade": 2000.0,
     "currency": "INR",
     "price_source": "yfinance (.NS)",
-    "last_updated": "2026-12-10",
+    "last_updated": "2026-12-11",
     "rules": {
       "breakeven_trigger_pct": 5.0,
       "target_band_pct": [
@@ -31,9 +31,9 @@
       "target": 815.0,
       "stop_type": "BREAKEVEN",
       "target_active": true,
-      "last_price": 754.1,
-      "last_price_date": "2026-12-10",
-      "last_processed_date": "2026-12-10",
+      "last_price": 758.65,
+      "last_price_date": "2026-12-11",
+      "last_processed_date": "2026-12-11",
       "notes": ""
     },
     {
@@ -47,9 +47,9 @@
       "target": 4420.0,
       "stop_type": "BREAKEVEN",
       "target_active": true,
-      "last_price": 4277.0,
-      "last_price_date": "2026-12-10",
-      "last_processed_date": "2026-12-10",
+      "last_price": 4250.0,
+      "last_price_date": "2026-12-11",
+      "last_processed_date": "2026-12-11",
       "notes": "SL moved to breakeven after crossing +5%."
     },
     {
@@ -59,13 +59,13 @@
       "entry_date": null,
       "qty": 1.3514,
       "invested": 2000.0,
-      "stop_loss": 1375.0,
+      "stop_loss": 1480.0,
       "target": 1690.0,
-      "stop_type": "FIXED",
+      "stop_type": "BREAKEVEN",
       "target_active": true,
-      "last_price": 1550.7,
-      "last_price_date": "2026-12-10",
-      "last_processed_date": "2026-12-10",
+      "last_price": 1565.4,
+      "last_price_date": "2026-12-11",
+      "last_processed_date": "2026-12-11",
       "notes": "Pearl Global Industries (handoff called it PEARLGLOBAL; NSE symbol is PGIL)."
     },
     {
@@ -80,9 +80,9 @@
       "stop_type": "FIXED",
       "target_active": true,
       "setup": "52-Week High Breakout - Breaking out now",
-      "last_price": 264.75,
-      "last_price_date": "2026-12-10",
-      "last_processed_date": "2026-12-10",
+      "last_price": 265.6,
+      "last_price_date": "2026-12-11",
+      "last_processed_date": "2026-12-11",
       "notes": ""
     },
     {
@@ -97,9 +97,9 @@
       "stop_type": "FIXED",
       "target_active": true,
       "setup": "52-Week High Breakout - Breaking out now",
-      "last_price": 345.5,
-      "last_price_date": "2026-12-10",
-      "last_processed_date": "2026-12-10",
+      "last_price": 345.0,
+      "last_price_date": "2026-12-11",
+      "last_processed_date": "2026-12-11",
       "notes": ""
     },
     {
@@ -114,9 +114,9 @@
       "stop_type": "BREAKEVEN",
       "target_active": true,
       "setup": "Symmetrical Triangle - Breaking out now",
-      "last_price": 146.13,
-      "last_price_date": "2026-12-10",
-      "last_processed_date": "2026-12-10",
+      "last_price": 145.78,
+      "last_price_date": "2026-12-11",
+      "last_processed_date": "2026-12-11",
       "notes": ""
     },
     {
@@ -131,9 +131,9 @@
       "stop_type": "FIXED",
       "target_active": true,
       "setup": "Ascending Triangle - Buying at support",
-      "last_price": 1319.9,
-      "last_price_date": "2026-12-10",
-      "last_processed_date": "2026-12-10",
+      "last_price": 1303.4,
+      "last_price_date": "2026-12-11",
+      "last_processed_date": "2026-12-11",
       "notes": ""
     },
     {
@@ -148,9 +148,9 @@
       "stop_type": "FIXED",
       "target_active": true,
       "setup": "52-Week High Breakout - Breaking out now",
-      "last_price": 178.45,
-      "last_price_date": "2026-12-10",
-      "last_processed_date": "2026-12-10",
+      "last_price": 179.1,
+      "last_price_date": "2026-12-11",
+      "last_processed_date": "2026-12-11",
       "notes": ""
     }
   ],
@@ -479,6 +479,11 @@
       "date": "2026-12-10",
       "event": "EXIT",
       "detail": "SUNTV: STOP at 616.50 (-124.85 / -6.24%)"
+    },
+    {
+      "date": "2026-12-11",
+      "event": "STOP_RAISED",
+      "detail": "PGIL: stop 1,375.00 -> 1,480.00 (crossed +5%: moved to breakeven)"
     }
   ],
   "pending_orders": [],
